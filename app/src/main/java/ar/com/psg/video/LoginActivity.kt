@@ -43,6 +43,14 @@ internal fun takeGestureHint(prefs: SharedPreferences, onWatch: Boolean, visible
 internal fun safetyPending(prefs: SharedPreferences) = !prefs.getBoolean("safetyAccepted", false)
 internal fun acceptSafety(prefs: SharedPreferences) = prefs.edit().putBoolean("safetyAccepted", true).apply()
 
+internal fun logCookies(who: String, url: String?) {
+    val u = url ?: return
+    if (!u.contains("netflix.com")) return
+    val names = CookieManager.getInstance().getCookie("https://www.netflix.com").orEmpty()
+        .split("; ").map { it.substringBefore('=') }.filter { it.isNotBlank() }
+    android.util.Log.d("AAVODcookies", "$who netflix cookies=${names.size} $names")
+}
+
 internal fun bannerClosed(prefs: SharedPreferences) = prefs.getBoolean("bannerClosed", false)
 internal fun closeBanner(prefs: SharedPreferences) = prefs.edit().putBoolean("bannerClosed", true).apply()
 
@@ -83,6 +91,8 @@ class LoginActivity : Activity() {
         val barBox = FrameLayout(this)
         val retrying = object : OfflineRetry(this, offline) {
             override fun onLoaded(view: WebView) {
+                CookieManager.getInstance().flush()
+                logCookies("phone", view.url)
                 checkSignIn()
             }
 
@@ -97,7 +107,17 @@ class LoginActivity : Activity() {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.userAgentString = desktopUa(settings.userAgentString)
+                // TODO: Para seguir probando Netflix. Estas 3 pruebas NO resolvieron M7121-1957-205064 (ni en el celu ni en AA);
+                //  el telefono es Widevine L3 y Chrome tambien falla al reproducir. Descomentar para retomar las pruebas
+                //  (mismas 3 lineas que en PlayerScreen.kt).
+                // applyDesktopHints(settings)
+                // if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+                //     androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
+                // }
                 settings.mediaPlaybackRequiresUserGesture = true
+                // Cookies de terceros reactivadas para probar si el bucle del popup de login de Pluto TV depende de ellas (hipotesis sin confirmar).
+                CookieManager.getInstance().setAcceptCookie(true)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 webChromeClient = object : android.webkit.WebChromeClient() {
                     override fun onPermissionRequest(request: android.webkit.PermissionRequest) = grantProtectedMedia(request)
                 }

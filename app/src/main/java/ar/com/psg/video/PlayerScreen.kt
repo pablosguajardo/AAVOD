@@ -69,6 +69,24 @@ internal fun isPlutoUrl(url: String) =
 @Suppress("UNUSED_PARAMETER")
 internal fun userAgentFor(url: String, defaultUa: String?) = desktopUa(defaultUa)
 
+internal fun applyDesktopHints(settings: android.webkit.WebSettings) {
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) return
+    val full = Regex("Chrome/(\\d+(?:\\.\\d+){3})").find(settings.userAgentString.orEmpty())?.groupValues?.get(1) ?: "124.0.0.0"
+    val major = full.substringBefore('.')
+    fun brand(name: String, v: String, f: String) =
+        androidx.webkit.UserAgentMetadata.BrandVersion.Builder().setBrand(name).setMajorVersion(v).setFullVersion(f).build()
+    val meta = androidx.webkit.UserAgentMetadata.Builder()
+        .setBrandVersionList(listOf(brand("Chromium", major, full), brand("Google Chrome", major, full), brand("Not_A Brand", "24", "24.0.0.0")))
+        .setPlatform("Linux")
+        .setPlatformVersion("6.5.0")
+        .setMobile(false)
+        .setModel("")
+        .setArchitecture("x86")
+        .setBitness(64)
+        .build()
+    androidx.webkit.WebSettingsCompat.setUserAgentMetadata(settings, meta)
+}
+
 class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     private var baseUa: String? = null
 
@@ -480,6 +498,16 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                 settings.textZoom = choice(carContext, TEXT_ZOOM).toInt()
                 baseUa = settings.userAgentString
                 settings.userAgentString = userAgentFor(pageUrl, baseUa)
+                // TODO: Para seguir probando Netflix. Estas 3 pruebas NO resolvieron M7121-1957-205064 (ni en el celu ni en AA);
+                //  el telefono es Widevine L3 y Chrome tambien falla al reproducir. Descomentar para retomar las pruebas.
+                //  Ideas pendientes: probar en un telefono con Widevine L1, revisar headers Sec-CH-UA restantes, comparar con Chrome.
+                // applyDesktopHints(settings)
+                // (cookies de terceros reactivadas abajo para probar si el bucle del login de Pluto TV depende de ellas; hipotesis sin confirmar)
+                // if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+                //     androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
+                // }
+                CookieManager.getInstance().setAcceptCookie(true)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 addJavascriptInterface(object {
                     @JavascriptInterface
                     fun playing(p: Boolean) = carContext.mainExecutor.execute { setPlaying(p) }
@@ -511,6 +539,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                 }, "yta")
                 webViewClient = object : OfflineRetry(carContext, offline) {
                     override fun onLoaded(view: WebView) {
+                        logCookies("car", view.url)
                         view.evaluateJavascript(PAGE_JS, null)
                         fitToArea()
                     }
