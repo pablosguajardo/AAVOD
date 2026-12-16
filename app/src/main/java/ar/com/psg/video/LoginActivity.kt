@@ -125,6 +125,7 @@ class LoginActivity : Activity() {
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
                 barBox.visibility = if (isCarSignIn(url)) View.GONE else View.VISIBLE
                 bar?.setOnHome(url == null || url.startsWith(HOME_URL))
             }

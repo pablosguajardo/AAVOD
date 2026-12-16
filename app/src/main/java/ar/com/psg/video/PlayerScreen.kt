@@ -44,7 +44,8 @@ internal const val HOME_URL = "https://appassets.androidplatform.net/assets/home
 internal val DRM_HOSTS = listOf(
     "youtube.com", "netflix.com", "disneyplus.com", "disney.com", "primevideo.com", "amazon.com",
     "hbomax.com", "max.com", "paramountplus.com", "directvgo.com", "apple.com", "flow.com.ar",
-    "shaka-player-demo.appspot.com", "shaka-project.github.io", // TEMPORAL (diagnostico DRM): quitar al terminar de investigar Netflix.
+    "shaka-player-demo.appspot.com", "shaka-project.github.io", // Mosaico "DRM Test" (solo modo desarrollador): sin esto la demo ve widevine=null.
+    "appassets.androidplatform.net", // assets propios de la app (drm_diag.html, mosaico "DRM Diag"): sin esto la pagina ve widevine=null.
 )
 
 internal fun grantProtectedMedia(request: android.webkit.PermissionRequest) {
@@ -558,6 +559,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                     }
 
                     override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                        super.doUpdateVisitedHistory(view, url, isReload)
                         url ?: return
                         val ua = userAgentFor(url, baseUa)
                         if (view.settings.userAgentString != ua) {

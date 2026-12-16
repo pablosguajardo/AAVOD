@@ -23,6 +23,8 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
     private var web: WebView? = null
     private var failed = false
     private var released = false
+    @Volatile
+    private var currentUrl = ""
     private val retry = Runnable { if (!released) web?.reload() }
     private val assets = androidx.webkit.WebViewAssetLoader.Builder()
         .addPathHandler("/assets/", androidx.webkit.WebViewAssetLoader.AssetsPathHandler(ctx))
@@ -110,7 +112,7 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
             //     minHdcpVersions=[], encryptionSchemes=[cenc, cbcs]. Coincide con el test EME en netflix.com: el WebView solo ofrece software.
             //     Ojo: si NO se concede PROTECTED_MEDIA_ID a ese host (shaka-project.github.io, al que redirige la demo), la pagina ve
             //     "com.widevine.alpha": null. Por eso shaka-player-demo.appspot.com y shaka-project.github.io estan en DRM_HOSTS
-            //     (PlayerScreen.kt) como TEMPORAL de diagnostico; quitarlos al terminar.
+            //     (PlayerScreen.kt), para el mosaico "DRM Test" que solo se ve con el modo desarrollador activo (Ajustes > Version x7).
             //   - Hipotesis (NO verificada) de la causa: el WebView de Android no soporta la ruta de decodificacion hardware-secure
             //     (secure video path) que exige HW_SECURE_*, y por eso no la ofrece. No hay ajuste de WebView/WebSettings que lo cambie.
             //   - Aclaracion del test: la primera version de DRM_EME_JS pedia la MISMA robustez para audio y video, y el audio solo
@@ -119,22 +121,55 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
             //   - Salvedades: el test del WebView usa avc1.42E01E en netflix.com y el de Shaka usa otros codecs/origen; no es una comparacion
             //     identica. Falta repetir el mismo test EME en Chrome (mismo codec) para descartar diferencias del test.
             //   - Chrome del mismo telefono tambien falla al reproducir Netflix (con otro error), asi que HW en Chrome no garantiza que reproduzca.
+            //   - CORRECCION (2026-12-16, reportado por el usuario): Chrome de escritorio (Windows) ofrece solo SW_SECURE_CRYPTO/SW_SECURE_DECODE
+            //     y Netflix FUNCIONA ahi; ademas el mosaico "Shaka Player" (demo con stream Widevine) REPRODUCE OK dentro del WebView de la
+            //     app. Por lo tanto: el nivel de robustez solo-software NO explica M7121/M7702, y el DRM del WebView funciona. Las hipotesis
+            //     marcadas arriba como "Netflix recibe L3 y por eso falla" quedan DESCARTADAS. Lo medido que si queda: Netflix falla al
+            //     crear la sesion DRM (OEMCrypto_Open status=31, session_count_=17, "Cannot create MediaCrypto Session") antes de pedir
+            //     licencia; la causa concreta es desconocida y parece especifica de Netflix en este WebView (Netflix abre muchas
+            //     sesiones/MediaKeys en rafagas al probar configuraciones). Ideas sin probar: comparar con Netflix en otro WebView/telefono,
+            //     y ver si Netflix reacciona a senales de Android WebView que no fueron las probadas.
+            //     Mosaicos de prueba "DRM Test" y "Shaka Player" (home.html, solo modo desarrollador): se dejan a pedido del usuario.
+            //   - DIAGNOSTICO "DRM Diag" (assets/drm_diag.html, mosaico dev-only, 2026-12-16, dentro del WebView de la app):
+            //     * Robustez x codec (H264 baseline/high, HEVC, VP9, AV1): SIEMPRE HW_SECURE_ALL/DECODE/CRYPTO=NO, SW_SECURE_DECODE=NO,
+            //       SW_SECURE_CRYPTO=OK, robustez vacia=OK. SW_SECURE_DECODE falla tambien con H264: no depende del codec.
+            //     * Variantes: persistentState=required OK, distinctiveIdentifier=required OK, initDataTypes con keyids/webm OK, cbcs OK,
+            //       sessionTypes persistent-license = NotSupportedError.
+            //     * HDCP (MediaKeys.getStatusForPolicy): TODAS las versiones 1.0 a 2.3 devuelven "output-restricted" (incluida 1.0).
+            //       Coincide con minHdcpVersions=[] en la demo de Shaka y con MediaDrm nativo hdcpLevel=Disconnected (sin pantalla externa).
+            //       Chrome de escritorio Windows reporta minHdcpVersions=["1.0"]. NO esta comprobado si Chrome de Android en este mismo
+            //       telefono reporta [] o ["1.0"] (falta que el usuario lo mire en la pagina de soporte de Shaka). Si tambien da [], la
+            //       diferencia es del telefono (sin pantalla HDCP) y no del WebView.
+            //     * No se sabe si estas diferencias (SW_SECURE_DECODE ausente, HDCP restringido) influyen en Netflix: el fallo medido es
+            //       OEMCrypto_Open status=31 al crear la sesion, antes de pedir licencia. La app no puede cambiar estos valores.
             //   - Bootloader bloqueado, verifiedbootstate=green.
             //
             // PARA SEGUIR (ideas, ninguna probada limpia). Ya se sabe: telefono L1, Chrome ofrece HW_SECURE_* para video y el WebView
             //   de la app solo SW_SECURE_CRYPTO. Lo mas informativo ahora:
             //   0) Repetir en Chrome el MISMO test EME (mismo codec avc1.42E01E, sobre netflix.com) para confirmar que la diferencia
-            //      es real; y mirar si hay otra version de Android System WebView / Chrome como proveedor de WebView
-            //      (Opciones de desarrollador > Implementacion de WebView) para probar si con Chrome como WebView ofrece HW.
-            //   1) Bloquear solo fuera de /watch/ (dejar libre la reproduccion de un titulo). Un intento previo dio M7702-1003 con
-            //      ERROR_DRM_RESOURCE_BUSY (17 sesiones DRM), pero ese intento ya venia con el bloqueo en /browse y las sesiones
-            //      abiertas pudieron ser consecuencia de eso.
+            //      es real. Cambiar el proveedor de WebView NO es viable en este telefono: dumpsys webviewupdate (2026-12-16) muestra un
+            //      unico proveedor valido, com.google.android.webview 159.0.8154.58; beta/dev/canary/com.android.webview no estan
+            //      instalados y Chrome no figura como proveedor posible. La app tampoco define los niveles de robustez: los decide el
+            //      motor del WebView (no hay ajuste en WebSettings/androidx.webkit). Hipotesis (NO verificada): el WebView no ofrece la
+            //      ruta de decodificacion segura por hardware que exige HW_SECURE_*; y en Android Auto (pantalla virtual) el contenido
+            //      protegido probablemente tampoco se veria aunque la ofreciera.
+            //   1) PROBADO (2026-12-16): bloquear solo fuera de /watch/ (currentUrl) y dejar libre la reproduccion. Resultado: al
+            //      reproducir un titulo sigue M7702-1003 y la sesion SE MANTIENE. En el log, con la app recien abierta, /browse no dio
+            //      errores de DRM; el unico OEMCrypto_Open failed (status=31, session_count_=17, ERROR_DRM_RESOURCE_BUSY) salio al
+            //      intentar reproducir, antes de pedir la licencia (falla "Cannot create MediaCrypto Session").
+            //      En una corrida anterior (sin cerrar la app) esos errores aparecian ya en la 2.a visita a /browse.
+            //      session_count_=17 es SIEMPRE el mismo valor, incluso en un proceso recien arrancado: no crece. Se desconoce quien
+            //      ocupa esas sesiones (otras apps, el servicio DRM o un limite del hardware). numberOfOpenSessions por MediaDrm propio
+            //      da siempre 0 (solo mide la instancia propia, no la del WebView), asi que no sirve para investigarlo.
+            //      dumpsys media.drm no existe en este telefono. Conclusion: desbloquear /watch/ no arregla M7702-1003.
             //   2) Build release firmado (poco probable que influya: el nivel Widevine lo define el hardware/firmware).
             //   3) Probar en otro telefono.
             //   4) Probar Netflix en Android Auto.
             // Los logs AAVODreq / AAVODnav (aca) y AAVODcookies (LoginActivity.kt) se dejaron a proposito para seguir investigando.
             // ===========================================================================================
-            val block = path.contains("/msl/playapi") || path.contains("/nq/msl_v1")
+            // El bloqueo vale solo fuera de /watch/ (currentUrl): en /watch/ las peticiones pasan (ver "PROBADO" arriba). Se deja asi porque
+            // la sesion se mantiene y el error al reproducir es el mismo que con el bloqueo total.
+            val block = (path.contains("/msl/playapi") || path.contains("/nq/msl_v1")) && !currentUrl.contains("netflix.com/watch")
             android.util.Log.d("AAVODreq", "${if (block) "BLOCKED " else ""}${request.method} ${u.host}$path main=${request.isForMainFrame}")
             if (block) {
                 return android.webkit.WebResourceResponse(
@@ -166,7 +201,12 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
         view.evaluateJavascript("document.body&&document.body.classList.toggle('dev',${developerMode(appCtx)})", null)
     }
 
+    override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+        currentUrl = url.orEmpty()
+    }
+
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+        currentUrl = url.orEmpty()
         if (released) return
         web = view
         failed = false

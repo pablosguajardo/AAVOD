@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRM diag</title>
+<style>
+  body { margin: 0; padding: 12px; background: #000; color: #0f0; font-family: monospace; font-size: 12px; }
+  h1 { font-size: 14px; color: #fff; margin: 12px 0 4px; }
+  pre { white-space: pre-wrap; word-break: break-all; margin: 0; }
+  button { font-size: 16px; padding: 8px 16px; margin-bottom: 8px; }
+  .no { color: #f66; }
+</style>
+</head>
+<body>
+<button id="run">Ejecutar de nuevo</button>
+<pre id="out">Ejecutando...</pre>
+<script>
+const out = document.getElementById('out');
+let text = '';
+function log(line) {
+  text += line + '\n';
+  out.textContent = text;
+  console.log('AAVOD diag ' + line);
+}
+
+const ROBUSTNESS = ['HW_SECURE_ALL', 'HW_SECURE_DECODE', 'HW_SECURE_CRYPTO', 'SW_SECURE_DECODE', 'SW_SECURE_CRYPTO', ''];
+const CODECS = [
+  ['avc1.42E01E (H264 baseline)', 'video/mp4; codecs="avc1.42E01E"'],
+  ['avc1.640028 (H264 high 4.0)', 'video/mp4; codecs="avc1.640028"'],
+  ['hvc1.1.6.L93.B0 (HEVC)', 'video/mp4; codecs="hvc1.1.6.L93.B0"'],
+  ['vp09.00.10.08 (VP9)', 'video/webm; codecs="vp09.00.10.08"'],
+  ['av01.0.05M.08 (AV1)', 'video/mp4; codecs="av01.0.05M.08"'],
+];
+const AUDIO = { contentType: 'audio/mp4; codecs="mp4a.40.2"', robustness: 'SW_SECURE_CRYPTO' };
+const HDCP = ['1.0', '1.1', '1.2', '1.3', '1.4', '2.0', '2.1', '2.2', '2.3'];
+
+function config(contentType, robustness, extra) {
+  return [Object.assign({
+    initDataTypes: ['cenc'],
+    videoCapabilities: [{ contentType, robustness }],
+    audioCapabilities: [AUDIO],
+  }, extra || {})];
+}
+
+async function tryAccess(cfg) {
+  try {
+    const access = await navigator.requestMediaKeySystemAccess('com.widevine.alpha', cfg);
+    return { ok: true, access };
+  } catch (e) {
+    return { ok: false, err: (e && e.name) || String(e) };
+  }
+}
+
+async function run() {
+  text = '';
+  log('UA: ' + navigator.userAgent);
+  log('secureContext=' + window.isSecureContext + ' origin=' + location.origin);
+  if (!navigator.requestMediaKeySystemAccess) { log('NO hay EME'); return; }
+
+  log('\n== 1) robustez x codec (audio fijo SW_SECURE_CRYPTO) ==');
+  for (const [name, type] of CODECS) {
+    const row = [];
+    for (const rb of ROBUSTNESS) {
+      const r = await tryAccess(config(type, rb));
+      row.push((rb || 'vacio') + '=' + (r.ok ? 'OK' : 'NO'));
+    }
+    log(name + ': ' + row.join(' '));
+  }
+
+  log('\n== 2) variantes de configuracion (H264 baseline, SW_SECURE_CRYPTO) ==');
+  const base = CODECS[0][1];
+  const variants = {
+    'persistentState=required': { persistentState: 'required' },
+    'distinctiveIdentifier=required': { distinctiveIdentifier: 'required' },
+    'sessionTypes=persistent-license': { sessionTypes: ['persistent-license'], persistentState: 'required' },
+    'initDataTypes=cenc,keyids,webm': { initDataTypes: ['cenc', 'keyids', 'webm'] },
+    'initDataTypes=cbcs': { initDataTypes: ['cenc'], encryptionScheme: 'cbcs' },
+  };
+  for (const k of Object.keys(variants)) {
+    const r = await tryAccess(config(base, 'SW_SECURE_CRYPTO', variants[k]));
+    log(k + ': ' + (r.ok ? 'OK' : 'NO ' + r.err));
+  }
+
+  log('\n== 3) HDCP via getStatusForPolicy ==');
+  const r = await tryAccess(config(base, 'SW_SECURE_CRYPTO'));
+  if (!r.ok) { log('sin acceso, no se puede probar HDCP: ' + r.err); return; }
+  try {
+    const conf = r.access.getConfiguration();
+    log('configuracion aceptada: ' + JSON.stringify(conf));
+    const keys = await r.access.createMediaKeys();
+    if (typeof keys.getStatusForPolicy !== 'function') {
+      log('MediaKeys.getStatusForPolicy NO existe en este WebView');
+    } else {
+      for (const v of HDCP) {
+        try {
+          const st = await keys.getStatusForPolicy({ minHdcpVersion: v });
+          log('minHdcpVersion ' + v + ': ' + st);
+        } catch (e) {
+          log('minHdcpVersion ' + v + ': error ' + ((e && e.name) || e));
+        }
+      }
+    }
+  } catch (e) {
+    log('error en MediaKeys: ' + ((e && e.name) || e) + ' ' + ((e && e.message) || ''));
+  }
+  log('\nFIN');
+}
+
+document.getElementById('run').onclick = run;
+run();
+</script>
+</body>
+</html>
