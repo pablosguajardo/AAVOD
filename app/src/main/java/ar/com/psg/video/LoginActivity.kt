@@ -46,9 +46,12 @@ internal fun acceptSafety(prefs: SharedPreferences) = prefs.edit().putBoolean("s
 internal fun logCookies(who: String, url: String?) {
     val u = url ?: return
     if (!u.contains("netflix.com")) return
-    val names = CookieManager.getInstance().getCookie("https://www.netflix.com").orEmpty()
-        .split("; ").map { it.substringBefore('=') }.filter { it.isNotBlank() }
-    android.util.Log.d("AAVODcookies", "$who netflix cookies=${names.size} $names")
+    val pairs = CookieManager.getInstance().getCookie("https://www.netflix.com").orEmpty()
+        .split("; ").filter { it.isNotBlank() }
+    val names = pairs.map { it.substringBefore('=') }
+    val session = pairs.filter { it.startsWith("NetflixId=") || it.startsWith("SecureNetflixId=") }
+        .map { "${it.substringBefore('=')}:len=${it.substringAfter('=').length}:h=${it.substringAfter('=').hashCode()}" }
+    android.util.Log.d("AAVODcookies", "$who url=${u.take(80)} netflix cookies=${names.size} session=$session $names")
 }
 
 internal fun bannerClosed(prefs: SharedPreferences) = prefs.getBoolean("bannerClosed", false)
@@ -115,9 +118,6 @@ class LoginActivity : Activity() {
                 //     androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
                 // }
                 settings.mediaPlaybackRequiresUserGesture = true
-                // Cookies de terceros reactivadas para probar si el bucle del popup de login de Pluto TV depende de ellas (hipotesis sin confirmar).
-                CookieManager.getInstance().setAcceptCookie(true)
-                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 webChromeClient = object : android.webkit.WebChromeClient() {
                     override fun onPermissionRequest(request: android.webkit.PermissionRequest) = grantProtectedMedia(request)
                 }

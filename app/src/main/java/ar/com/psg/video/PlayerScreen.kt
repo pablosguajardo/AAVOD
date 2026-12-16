@@ -502,12 +502,9 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                 //  el telefono es Widevine L3 y Chrome tambien falla al reproducir. Descomentar para retomar las pruebas.
                 //  Ideas pendientes: probar en un telefono con Widevine L1, revisar headers Sec-CH-UA restantes, comparar con Chrome.
                 // applyDesktopHints(settings)
-                // (cookies de terceros reactivadas abajo para probar si el bucle del login de Pluto TV depende de ellas; hipotesis sin confirmar)
                 // if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                 //     androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
                 // }
-                CookieManager.getInstance().setAcceptCookie(true)
-                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 addJavascriptInterface(object {
                     @JavascriptInterface
                     fun playing(p: Boolean) = carContext.mainExecutor.execute { setPlaying(p) }

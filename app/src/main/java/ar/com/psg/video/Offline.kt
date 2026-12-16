@@ -54,11 +54,28 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
         connectivity.unregisterNetworkCallback(network)
     }
 
-    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
-        assets.shouldInterceptRequest(request.url)
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+        val u = request.url
+        val path = u.path.orEmpty()
+        if (u.host?.endsWith("netflix.com") == true && !Regex("\\.(js|css|png|jpg|svg|woff2?|ico|webp)$").containsMatchIn(path)) {
+            // Experimento: bloquea los pedidos de reproduccion (manifest/licencia) para ver si el intento fallido invalida la sesion.
+            val block = path.contains("/msl/playapi") || path.contains("/nq/msl_v1")
+            android.util.Log.d("AAVODreq", "${if (block) "BLOCKED " else ""}${request.method} ${u.host}$path main=${request.isForMainFrame}")
+            if (block) {
+                return android.webkit.WebResourceResponse(
+                    "application/json", "utf-8", 403, "Forbidden", mapOf("Access-Control-Allow-Origin" to "*"),
+                    java.io.ByteArrayInputStream("{}".toByteArray()),
+                )
+            }
+        }
+        return assets.shouldInterceptRequest(u)
+    }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url
+        if (request.isForMainFrame && url.host?.contains("netflix.com") == true) {
+            android.util.Log.d("AAVODnav", "main redirect=${request.isRedirect} gesture=${request.hasGesture()} ${request.method} ${url.toString().take(100)}")
+        }
         if (request.isForMainFrame && url.scheme == "http") {
             view.loadUrl(url.buildUpon().scheme("https").build().toString())
             return true
