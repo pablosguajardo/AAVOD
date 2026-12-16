@@ -110,9 +110,13 @@ class LoginActivity : Activity() {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.userAgentString = desktopUa(settings.userAgentString)
-                // TODO: Para seguir probando Netflix. Estas 3 pruebas NO resolvieron M7121-1957-205064 (ni en el celu ni en AA);
-                //  el telefono es Widevine L3 y Chrome tambien falla al reproducir. Descomentar para retomar las pruebas
+                // TODO: Netflix. Estas 3 lineas (client hints de escritorio y sin X-Requested-With) se probaron y NO cambiaron nada:
+                //  ni el error M7121-1957-205064 ni el cierre de sesion. Se dejan comentadas por si se retoma la prueba
                 //  (mismas 3 lineas que en PlayerScreen.kt).
+                //  Lo verificado: en /browse la pagina intenta reproducir sola, el DRM del WebView falla (ERROR_DRM_RESOURCE_BUSY)
+                //  y Netflix cierra la sesion (ver el bloqueo en Offline.kt). NO esta confirmado que el telefono sea Widevine L3
+                //  (el log del HAL dice "Level 3 Build Info" pero Chromium pide nivel 1). En Chrome del mismo telefono tambien falla,
+                //  con otro error. Pendiente: probar bloquear solo fuera de /watch/ y un build release firmado.
                 // applyDesktopHints(settings)
                 // if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                 //     androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())

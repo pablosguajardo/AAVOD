@@ -58,7 +58,48 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
         val u = request.url
         val path = u.path.orEmpty()
         if (u.host?.endsWith("netflix.com") == true && !Regex("\\.(js|css|png|jpg|svg|woff2?|ico|webp)$").containsMatchIn(path)) {
-            // Experimento: bloquea los pedidos de reproduccion (manifest/licencia) para ver si el intento fallido invalida la sesion.
+            // ===================== NETFLIX: BLOQUEO DE PETICIONES DE REPRODUCCION =====================
+            // QUE HACE: para hosts *.netflix.com (sin estaticos js/css/imagenes), si la ruta contiene /msl/playapi o /nq/msl_v1
+            //   no sale a internet y se responde un 403 falso con cuerpo {} (+ cabecera CORS). Esas rutas son las que usa el
+            //   reproductor web de Netflix para pedir manifiesto (licensedmanifest), tokens (pbo_tokens) y licencia DRM (pbo_licenses).
+            //   Aplica al WebView del telefono (LoginActivity) y al del auto (PlayerScreen), porque ambos usan OfflineRetry.
+            //
+            // POR QUE ESTA: SI SE QUITA, SE CIERRA LA SESION DE NETFLIX. NO QUITAR SIN PROBAR.
+            //
+            // LO OBSERVADO (logs, telefono SM-S938B):
+            //   - El login funciona. Las cookies NetflixId y SecureNetflixId estan presentes y no cambian, pero tras entrar a /browse
+            //     la siguiente navegacion (Home -> mosaico Netflix) es redirigida por el servidor (302 /browse -> /login -> /ar/login).
+            //   - ~5 s despues de cargar /browse la pagina pide sola licensedmanifest / pbo_tokens / pbo_licenses, aunque en el perfil
+            //     de Netflix este desactivado "reproducir automaticamente avances".
+            //   - En ese momento el DRM del WebView falla: ERROR_DRM_RESOURCE_BUSY, OEMCrypto_Open status=31, session_count_=17.
+            //   - Con estas peticiones bloqueadas la sesion se mantiene (probado varias veces).
+            //   - Error visible sin el bloqueo: M7121-1957-205064 ("cierra la sesion y reinicia"). Con el bloqueo, al reproducir
+            //     un titulo: M7702-1003.
+            //
+            // INTERPRETACION (NO CONFIRMADA): el reproductor intenta iniciar, el DRM del WebView falla y Netflix invalida la sesion
+            //   en el servidor. No se vio el instante exacto en que se invalida.
+            //
+            // LIMITACION: esto no arregla nada, solo evita que el reproductor lo intente. Por eso Netflix NO reproduce ningun titulo.
+            //   Tampoco se probo Netflix en Android Auto.
+            //
+            // YA PROBADO Y DESCARTADO (sin efecto sobre la sesion ni sobre M7121; todo revertido):
+            //   client hints de escritorio (applyDesktopHints), sin X-Requested-With, cookies de terceros, bloquear autoplay por JS
+            //   (play()), navegar al mosaico con loadUrl (sin referer), alinear senales JS de escritorio (platform, touch, userAgentData),
+            //   desactivar autoplay de avances en el perfil de Netflix.
+            //
+            // NO CONFIRMADO: que el telefono sea Widevine L3. El log del HAL dice "Level 3 Build Info" pero Chromium crea
+            //   MediaDrmBridge con nivel 1; bootloader bloqueado, verifiedbootstate=green. Chrome del mismo telefono tambien falla
+            //   al reproducir Netflix (con otro error).
+            //
+            // PARA SEGUIR (ideas, ninguna probada limpia):
+            //   1) Bloquear solo fuera de /watch/ (dejar libre la reproduccion de un titulo). Un intento previo dio M7702-1003 con
+            //      ERROR_DRM_RESOURCE_BUSY (17 sesiones DRM), pero ese intento ya venia con el bloqueo en /browse y las sesiones
+            //      abiertas pudieron ser consecuencia de eso.
+            //   2) Build release firmado (poco probable que influya: el nivel Widevine lo define el hardware/firmware).
+            //   3) Probar en otro telefono.
+            //   4) Probar Netflix en Android Auto.
+            // Los logs AAVODreq / AAVODnav (aca) y AAVODcookies (LoginActivity.kt) se dejaron a proposito para seguir investigando.
+            // ===========================================================================================
             val block = path.contains("/msl/playapi") || path.contains("/nq/msl_v1")
             android.util.Log.d("AAVODreq", "${if (block) "BLOCKED " else ""}${request.method} ${u.host}$path main=${request.isForMainFrame}")
             if (block) {
