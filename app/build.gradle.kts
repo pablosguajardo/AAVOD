@@ -36,6 +36,8 @@ tasks.withType<Test>().configureEach {
 dependencies {
     implementation("androidx.car.app:app:1.4.0")
     implementation("androidx.webkit:webkit:1.12.1")
+    // Prueba de Netflix con el motor de Firefox (solo modo desarrollador). Ver GeckoActivity.kt.
+    implementation("org.mozilla.geckoview:geckoview:152.0.20260706120035")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }

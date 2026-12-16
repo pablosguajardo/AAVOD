@@ -142,6 +142,16 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
             //       diferencia es del telefono (sin pantalla HDCP) y no del WebView.
             //     * No se sabe si estas diferencias (SW_SECURE_DECODE ausente, HDCP restringido) influyen en Netflix: el fallo medido es
             //       OEMCrypto_Open status=31 al crear la sesion, antes de pedir licencia. La app no puede cambiar estos valores.
+            //   - PRUEBA CON GECKOVIEW 152 (GeckoActivity.kt, mosaicos dev-only "Netflix (Gecko)" y "Gecko: ...", 2026-12-16, solo telefono):
+            //     * Los previews de Netflix se ven y se oyen (con el WebView no). Gecko usa MediaDrm del sistema (log WVCdm, L1 inicializa).
+            //     * En el log de esa corrida: 0 fallos "OEMCrypto_Open failed" (el WebView los daba con session_count_=17).
+            //     * Aun asi, al reproducir Netflix da F7111-1957-205064 ("sesion vencida") y, tras cerrar sesion y reintentar,
+            //       F7121-1957-205064. El sufijo 1957-205064 es el MISMO que el M7121-1957-205064 del WebView, con otro motor.
+            //       Hipotesis (NO verificada): el rechazo viene del servidor de Netflix (senales de dispositivo/navegador movil u otra
+            //       causa) y no del motor ni del DRM del WebView. Cambiar de motor no lo resolvio.
+            //     * La consola de las paginas no llego a logcat con Gecko: no se leyo el resultado de "Gecko: DRM Diag" (solo se sabe que
+            //       termino con FIN en pantalla). GeckoView 156+ exige compileSdk 37.1+ (el SDK instalado llega a 37.0): se usa 152.
+            //       El AAR de GeckoView (~250 MB) esta en ~/.m2 porque Gradle no confia en el certificado de maven.mozilla.org en esta red.
             //   - Bootloader bloqueado, verifiedbootstate=green.
             //
             // PARA SEGUIR (ideas, ninguna probada limpia). Ya se sabe: telefono L1, Chrome ofrece HW_SECURE_* para video y el WebView
@@ -181,8 +191,15 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
         return assets.shouldInterceptRequest(u)
     }
 
+    // Enlaces propios de la app (esquema aavod://, p. ej. aavod://gecko del mosaico dev-only). Por defecto se ignoran (auto).
+    open fun onAppLink(view: WebView, url: android.net.Uri) {}
+
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url
+        if (url.scheme == "aavod") {
+            if (request.isForMainFrame) onAppLink(view, url)
+            return true
+        }
         if (request.isForMainFrame && url.host?.contains("netflix.com") == true) {
             android.util.Log.d("AAVODnav", "main redirect=${request.isRedirect} gesture=${request.hasGesture()} ${request.method} ${url.toString().take(100)}")
         }

@@ -38,6 +38,12 @@
 
         <activity android:name=".SettingsActivity" />
 
+        <!-- Prueba de Netflix con GeckoView (solo modo desarrollador, solo telefono). -->
+        <activity
+            android:name=".GeckoActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
+            android:exported="false" />
+
         <service
             android:name=".MediaService"
             android:exported="true">

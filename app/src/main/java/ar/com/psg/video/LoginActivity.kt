@@ -124,6 +124,17 @@ class LoginActivity : Activity() {
                 checkSignIn()
             }
 
+            override fun onAppLink(view: WebView, url: Uri) {
+                // aavod://gecko: prueba de Netflix con GeckoView (solo modo desarrollador, solo telefono).
+                if (url.host == "gecko" && developerMode(this@LoginActivity)) {
+                    // aavod://gecko?u=<url>: solo https o los assets propios (resource://android/assets/). Sin u => Netflix.
+                    val target = url.getQueryParameter("u")?.takeIf {
+                        it.startsWith("https://") || it.startsWith("resource://android/assets/")
+                    } ?: "https://www.netflix.com/"
+                    startActivity(Intent(this@LoginActivity, GeckoActivity::class.java).setData(Uri.parse(target)))
+                }
+            }
+
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                 super.doUpdateVisitedHistory(view, url, isReload)
                 barBox.visibility = if (isCarSignIn(url)) View.GONE else View.VISIBLE
