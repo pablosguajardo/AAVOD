@@ -54,6 +54,26 @@ internal fun logCookies(who: String, url: String?) {
     android.util.Log.d("AAVODcookies", "$who url=${u.take(80)} netflix cookies=${names.size} session=$session $names")
 }
 
+// Diagnostico DRM (tag AAVODdrm): nivel Widevine que ve la app via MediaDrm. Ver comentario de Netflix en Offline.kt.
+internal fun logDrmInfo() {
+    val drm = runCatching { android.media.MediaDrm(java.util.UUID.fromString("edef8ba9-79d6-4ace-a3c8-27dcd51d21ed")) }
+        .onFailure { android.util.Log.d("AAVODdrm", "MediaDrm Widevine no disponible: $it") }.getOrNull() ?: return
+    val props = listOf("securityLevel", "maxSecurityLevel", "vendor", "version", "description", "hdcpLevel", "maxHdcpLevel",
+        "numberOfOpenSessions", "maxNumberOfSessions", "systemId")
+    android.util.Log.d("AAVODdrm", "native " + props.joinToString(" ") { p ->
+        "$p=" + runCatching { drm.getPropertyString(p) }.getOrDefault("?")
+    })
+    drm.close()
+}
+
+// Diagnostico DRM: que robustez de Widevine acepta el WebView (HW_SECURE_ALL = L1 ... SW_SECURE_CRYPTO = L3). Sale por consola (chromium).
+private const val DRM_EME_JS =
+    "(async()=>{const r=[];for(const rb of ['HW_SECURE_ALL','HW_SECURE_DECODE','HW_SECURE_CRYPTO','SW_SECURE_DECODE','SW_SECURE_CRYPTO']){" +
+        "try{await navigator.requestMediaKeySystemAccess('com.widevine.alpha',[{initDataTypes:['cenc'],videoCapabilities:" +
+        "[{contentType:'video/mp4; codecs=\"avc1.42E01E\"',robustness:rb}],audioCapabilities:" +
+        "[{contentType:'audio/mp4; codecs=\"mp4a.40.2\"',robustness:'SW_SECURE_CRYPTO'}]}]);r.push(rb+'=OK')}catch(e){r.push(rb+'=NO')}}" +
+        "console.log('AAVOD drm eme '+r.join(' '))})()"
+
 internal fun bannerClosed(prefs: SharedPreferences) = prefs.getBoolean("bannerClosed", false)
 internal fun closeBanner(prefs: SharedPreferences) = prefs.edit().putBoolean("bannerClosed", true).apply()
 
@@ -81,6 +101,7 @@ class LoginActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        logDrmInfo()
         actionBar?.apply {
             val dp = resources.displayMetrics.density
             val px = (32 * dp).toInt()
@@ -96,6 +117,10 @@ class LoginActivity : Activity() {
             override fun onLoaded(view: WebView) {
                 CookieManager.getInstance().flush()
                 logCookies("phone", view.url)
+                if (view.url?.contains("netflix.com") == true) {
+                    view.evaluateJavascript(DRM_EME_JS, null)
+                    view.postDelayed({ view.evaluateJavascript(DRM_EME_JS.replace("drm eme", "drm eme+4s"), null) }, 4000)
+                }
                 checkSignIn()
             }
 
@@ -164,6 +189,7 @@ class LoginActivity : Activity() {
             parent.removeView(old)
             parent.addView(installBanner().also { installBanner = it }, at)
         }
+        web?.let { client?.applyDeveloperHome(it) }
         checkSignIn()
     }
 

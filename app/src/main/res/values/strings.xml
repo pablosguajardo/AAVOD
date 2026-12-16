@@ -104,4 +104,10 @@
     <string name="safety_accept">I understand and accept</string>
     <string name="safety_car">Don\'t watch videos while driving. Only use it when parked. First sign in on the phone.</string>
     <string name="press_back_again">Press back again to exit</string>
+    <string name="dev_version_title" translatable="false">Version</string>
+    <string name="dev_mode_title" translatable="false">Developer mode</string>
+    <string name="dev_mode_summary" translatable="false">Shows test-only items (e.g. DRM Test on the home). Turn off to hide this option.</string>
+    <string name="dev_enabled_toast" translatable="false">Developer mode enabled</string>
+    <string name="dev_disabled_toast" translatable="false">Developer mode disabled</string>
+    <string name="dev_remaining_toast" translatable="false">%1$d taps to toggle developer mode</string>
 </resources>

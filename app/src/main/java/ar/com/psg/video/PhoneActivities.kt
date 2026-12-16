@@ -35,6 +35,9 @@ class SettingsActivity : Activity() {
     }
 
     class Prefs : android.preference.PreferenceFragment() {
+        private var devTaps = 0
+        private var devLastTap = 0L
+
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
             preferenceManager.sharedPreferencesName = "settings"
@@ -85,6 +88,48 @@ class SettingsActivity : Activity() {
                     }
                 }
             }
+
+            // Modo desarrollador (Settings.kt: developerMode). DEV_TAPS toques seguidos sobre "Version" lo ACTIVAN; una vez activo
+            // aparece un switch para desactivarlo (al apagarlo el switch desaparece). La clave "developerMode" es la misma que lee developerMode().
+            val devSwitch = android.preference.SwitchPreference(ctx).apply {
+                key = "developerMode"
+                setTitle(R.string.dev_mode_title)
+                setSummary(R.string.dev_mode_summary)
+                setDefaultValue(false)
+                isChecked = developerMode(ctx)
+                setOnPreferenceChangeListener { _, on ->
+                    if (on == false) {
+                        android.widget.Toast.makeText(ctx, R.string.dev_disabled_toast, android.widget.Toast.LENGTH_SHORT).show()
+                        // El valor se guarda al volver true; el switch se quita despues de eso.
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { screen.removePreference(this) }
+                    }
+                    true
+                }
+            }
+            val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty()
+            android.preference.Preference(ctx).apply {
+                key = "version"
+                setTitle(R.string.dev_version_title)
+                summary = version
+                setOnPreferenceClickListener {
+                    if (developerMode(ctx)) return@setOnPreferenceClickListener true
+                    val now = android.os.SystemClock.uptimeMillis()
+                    devTaps = if (now - devLastTap > 2000) 1 else devTaps + 1
+                    devLastTap = now
+                    if (devTaps >= DEV_TAPS) {
+                        devTaps = 0
+                        setDeveloperMode(ctx, true)
+                        devSwitch.isChecked = true
+                        screen.addPreference(devSwitch)
+                        android.widget.Toast.makeText(ctx, R.string.dev_enabled_toast, android.widget.Toast.LENGTH_SHORT).show()
+                    } else if (devTaps >= 3) {
+                        android.widget.Toast.makeText(ctx, ctx.getString(R.string.dev_remaining_toast, DEV_TAPS - devTaps), android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    true
+                }
+                screen.addPreference(this)
+            }
+            if (developerMode(ctx)) screen.addPreference(devSwitch)
         }
 
         override fun onResume() {

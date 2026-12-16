@@ -18,6 +18,7 @@ internal fun isNetworkError(code: Int) = code in setOf(
 )
 
 internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebViewClient() {
+    private val appCtx = ctx.applicationContext
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var web: WebView? = null
     private var failed = false
@@ -87,11 +88,44 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
             //   (play()), navegar al mosaico con loadUrl (sin referer), alinear senales JS de escritorio (platform, touch, userAgentData),
             //   desactivar autoplay de avances en el perfil de Netflix.
             //
-            // NO CONFIRMADO: que el telefono sea Widevine L3. El log del HAL dice "Level 3 Build Info" pero Chromium crea
-            //   MediaDrmBridge con nivel 1; bootloader bloqueado, verifiedbootstate=green. Chrome del mismo telefono tambien falla
-            //   al reproducir Netflix (con otro error).
+            // MEDIDO (diagnostico AAVODdrm en LoginActivity.kt, 2026-12-15, Samsung S25 Ultra SM-S938B):
+            //   - Nativo (MediaDrm): securityLevel=L1, maxHdcp=HDCP-2.3, numberOfOpenSessions=0, maxNumberOfSessions=30.
+            //     El telefono ES L1 (el log del HAL "Level 3 Build Info" era enganoso).
+            //   - WebView, en netflix.com, requestMediaKeySystemAccess('com.widevine.alpha') con robustness:
+            //     HW_SECURE_ALL=NO, HW_SECURE_DECODE=NO, HW_SECURE_CRYPTO=NO, SW_SECURE_DECODE=NO, SW_SECURE_CRYPTO=OK.
+            //     O sea: el WebView solo ofrece a la pagina robustez de software (equivale a L3) aunque el hardware sea L1.
+            //   - Hipotesis (NO verificada): Netflix recibe L3 del WebView y por eso falla la reproduccion (M7121 / M7702).
+            //   - DESCARTADO: que falte el permiso. WebChromeClient.onPermissionRequest recibe PROTECTED_MEDIA_ID de https://www.netflix.com/
+            //     y grantProtectedMedia lo concede (hostOk=true) muchas veces (log AAVODdrm). Despues de concederlo, el test EME sigue
+            //     dando solo SW_SECURE_CRYPTO=OK (se repite en cada carga de Netflix y a los +4 s: logs "drm eme" y "drm eme+4s").
+            //   - Observado una vez: en una carga el test a +4 s dio TODO NO (tambien SW_SECURE_CRYPTO). Causa desconocida.
+            //   - Se desconoce POR QUE el WebView no ofrece L1. Hipotesis (NO verificada): limitacion de Android WebView con los
+            //     decodificadores seguros (hardware-secure).
+            //   - No cuadra: el sistema dice maximo 30 sesiones y en los logs fallo con session_count_=17.
+            //   - CHROME del mismo telefono (pagina https://shaka-player-demo.appspot.com/support.html, reportado por el usuario):
+            //     video con SW_SECURE_CRYPTO, SW_SECURE_DECODE, HW_SECURE_CRYPTO, HW_SECURE_DECODE y HW_SECURE_ALL; audio solo SW_SECURE_CRYPTO.
+            //     Chrome SI ofrece nivel hardware para video; el WebView de la app NO.
+            //   - CONFIRMADO con la pagina de soporte de Shaka abierta DENTRO del WebView de la app (mosaico "Test" de home.html, 2026-12-16):
+            //     "com.widevine.alpha": videoRobustnessLevels=[SW_SECURE_CRYPTO], audioRobustnessLevels=[SW_SECURE_CRYPTO],
+            //     minHdcpVersions=[], encryptionSchemes=[cenc, cbcs]. Coincide con el test EME en netflix.com: el WebView solo ofrece software.
+            //     Ojo: si NO se concede PROTECTED_MEDIA_ID a ese host (shaka-project.github.io, al que redirige la demo), la pagina ve
+            //     "com.widevine.alpha": null. Por eso shaka-player-demo.appspot.com y shaka-project.github.io estan en DRM_HOSTS
+            //     (PlayerScreen.kt) como TEMPORAL de diagnostico; quitarlos al terminar.
+            //   - Hipotesis (NO verificada) de la causa: el WebView de Android no soporta la ruta de decodificacion hardware-secure
+            //     (secure video path) que exige HW_SECURE_*, y por eso no la ofrece. No hay ajuste de WebView/WebSettings que lo cambie.
+            //   - Aclaracion del test: la primera version de DRM_EME_JS pedia la MISMA robustez para audio y video, y el audio solo
+            //     admite SW_SECURE_CRYPTO, asi que fallaba por el audio. Se corrigio (audio fijo SW_SECURE_CRYPTO, video variable) y el
+            //     WebView dio igual: solo SW_SECURE_CRYPTO=OK para video, tambien a +4 s. Ver si es limitacion de Android System WebView.
+            //   - Salvedades: el test del WebView usa avc1.42E01E en netflix.com y el de Shaka usa otros codecs/origen; no es una comparacion
+            //     identica. Falta repetir el mismo test EME en Chrome (mismo codec) para descartar diferencias del test.
+            //   - Chrome del mismo telefono tambien falla al reproducir Netflix (con otro error), asi que HW en Chrome no garantiza que reproduzca.
+            //   - Bootloader bloqueado, verifiedbootstate=green.
             //
-            // PARA SEGUIR (ideas, ninguna probada limpia):
+            // PARA SEGUIR (ideas, ninguna probada limpia). Ya se sabe: telefono L1, Chrome ofrece HW_SECURE_* para video y el WebView
+            //   de la app solo SW_SECURE_CRYPTO. Lo mas informativo ahora:
+            //   0) Repetir en Chrome el MISMO test EME (mismo codec avc1.42E01E, sobre netflix.com) para confirmar que la diferencia
+            //      es real; y mirar si hay otra version de Android System WebView / Chrome como proveedor de WebView
+            //      (Opciones de desarrollador > Implementacion de WebView) para probar si con Chrome como WebView ofrece HW.
             //   1) Bloquear solo fuera de /watch/ (dejar libre la reproduccion de un titulo). Un intento previo dio M7702-1003 con
             //      ERROR_DRM_RESOURCE_BUSY (17 sesiones DRM), pero ese intento ya venia con el bloqueo en /browse y las sesiones
             //      abiertas pudieron ser consecuencia de eso.
@@ -126,6 +160,12 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
 
     open fun onLoaded(view: WebView) {}
 
+    // Modo desarrollador (Settings.kt): agrega la clase "dev" al body de la home para mostrar los mosaicos "dev-only" de home.html.
+    fun applyDeveloperHome(view: WebView) {
+        if (view.url?.startsWith(HOME_URL) != true) return
+        view.evaluateJavascript("document.body&&document.body.classList.toggle('dev',${developerMode(appCtx)})", null)
+    }
+
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
         if (released) return
         web = view
@@ -149,6 +189,7 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
         if (failed) return
         overlay.visibility = View.GONE
         handler.removeCallbacks(retry)
+        applyDeveloperHome(view)
         onLoaded(view)
     }
 }

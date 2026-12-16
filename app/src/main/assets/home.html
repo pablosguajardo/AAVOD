@@ -27,6 +27,9 @@
     display: flex; align-items: center; justify-content: center; font-size: 14px;
   }
   .badge.beta { color: #ffd600; border: 1px solid #ffd600; border-radius: 6px; padding: 3px 6px; background: #000; }
+  /* Solo modo desarrollador: la app agrega la clase "dev" al body al cargar esta pagina (Offline.kt). */
+  a.tile.dev-only { display: none; }
+  body.dev a.tile.dev-only { display: flex; }
 </style>
 </head>
 <body>
@@ -45,6 +48,10 @@
   <a class="tile" href="https://www.twitch.tv/"><span class="badge ok">&#10003;</span><img src="icons/twitch.svg" alt=""><span class="name">Twitch</span></a>
   <a class="tile" href="https://tv.apple.com/"><span class="badge beta">BETA</span><img src="icons/appletv.svg" alt=""><span class="name">Apple TV+</span></a>
   <a class="tile" href="https://web.flow.com.ar/"><span class="badge ok">&#10003;</span><img src="icons/flow.svg" alt=""><span class="name">Flow</span></a>
+  <a class="tile dev-only" href="https://shaka-player-demo.appspot.com/support.html"><span class="badge beta">Dev</span><img src="icons/web.svg" alt=""><span class="name">DRM Test</span></a>
+
+
+
 </div>
 </body>
 </html>

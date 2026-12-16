@@ -68,6 +68,12 @@ internal val HOME_MENU = listOf(
     Triple("https://m.youtube.com/feed/playlists", R.string.playlists, R.drawable.ic_video_library),
 )
 
+// Modo desarrollador: valor global para mostrar cosas solo de prueba (p. ej. mosaicos con la clase "dev-only" de home.html).
+// Se activa/desactiva con DEV_TAPS toques sobre la fila "Version" de Ajustes. No va en FLAGS: flag() devuelve true para claves desconocidas.
+internal const val DEV_TAPS = 7
+internal fun developerMode(ctx: Context) = prefs(ctx).getBoolean("developerMode", false)
+internal fun setDeveloperMode(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("developerMode", on).apply()
+
 internal fun choice(ctx: Context, c: Choice) = choice(prefs(ctx), c)
 internal fun setChoice(ctx: Context, c: Choice, v: String) = setChoice(prefs(ctx), c, v)
 internal fun flag(ctx: Context, key: String) = flag(prefs(ctx), key)

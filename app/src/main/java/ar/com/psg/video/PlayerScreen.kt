@@ -44,12 +44,14 @@ internal const val HOME_URL = "https://appassets.androidplatform.net/assets/home
 internal val DRM_HOSTS = listOf(
     "youtube.com", "netflix.com", "disneyplus.com", "disney.com", "primevideo.com", "amazon.com",
     "hbomax.com", "max.com", "paramountplus.com", "directvgo.com", "apple.com", "flow.com.ar",
+    "shaka-player-demo.appspot.com", "shaka-project.github.io", // TEMPORAL (diagnostico DRM): quitar al terminar de investigar Netflix.
 )
 
 internal fun grantProtectedMedia(request: android.webkit.PermissionRequest) {
     val host = request.origin.host.orEmpty()
     val ok = DRM_HOSTS.any { host == it || host.endsWith(".$it") }
     val wanted = request.resources.filter { it == android.webkit.PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID }
+    android.util.Log.d("AAVODdrm", "onPermissionRequest origin=${request.origin} resources=${request.resources.toList()} hostOk=$ok wanted=${wanted.size}")
     if (ok && wanted.isNotEmpty()) request.grant(wanted.toTypedArray()) else request.deny()
 }
 
