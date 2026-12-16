@@ -56,6 +56,14 @@ async function run() {
   text = '';
   log('UA: ' + navigator.userAgent);
   log('secureContext=' + window.isSecureContext + ' origin=' + location.origin);
+  // Senales que un sitio puede cruzar con el UA (si no coinciden, Netflix podria sospechar). Solo se registran, no se modifican.
+  const n = navigator, ud = n.userAgentData;
+  log('platform=' + n.platform + ' oscpu=' + n.oscpu + ' vendor=' + n.vendor + ' maxTouchPoints=' + n.maxTouchPoints +
+    ' hardwareConcurrency=' + n.hardwareConcurrency + ' deviceMemory=' + n.deviceMemory + ' languages=' + (n.languages || []).join(','));
+  log('screen=' + screen.width + 'x' + screen.height + ' avail=' + screen.availWidth + 'x' + screen.availHeight +
+    ' dpr=' + devicePixelRatio + ' inner=' + innerWidth + 'x' + innerHeight + ' touchEvent=' + ('ontouchstart' in window) +
+    ' pointerCoarse=' + matchMedia('(pointer:coarse)').matches + ' hoverNone=' + matchMedia('(hover:none)').matches);
+  log('userAgentData=' + (ud ? JSON.stringify({ mobile: ud.mobile, platform: ud.platform, brands: ud.brands }) : 'no existe'));
   if (!navigator.requestMediaKeySystemAccess) { log('NO hay EME'); return; }
 
   log('\n== 1) robustez x codec (audio fijo SW_SECURE_CRYPTO) ==');
@@ -105,6 +113,9 @@ async function run() {
     log('error en MediaKeys: ' + ((e && e.name) || e) + ' ' + ((e && e.message) || ''));
   }
   log('\nFIN');
+  // Solo en Firefox/Gecko: la consola de las paginas no llega a logcat, asi que se manda el texto por alert() y GeckoActivity lo registra.
+  // (En el WebView de Android no se llama: ahi el resultado sale por console.log -> logcat.)
+  if (/Firefox\//.test(navigator.userAgent)) alert('AAVOD diag\n' + text);
 }
 
 document.getElementById('run').onclick = run;
