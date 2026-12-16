@@ -504,9 +504,10 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                 // TODO: Netflix. Estas lineas (client hints de escritorio y sin X-Requested-With) se probaron en el telefono y NO
                 //  cambiaron nada: ni el error M7121-1957-205064 ni el cierre de sesion. Se dejan comentadas por si se retoma la prueba.
                 //  Lo verificado: en /browse la pagina intenta reproducir sola, el DRM del WebView falla (ERROR_DRM_RESOURCE_BUSY)
-                //  y Netflix cierra la sesion (ver el bloqueo en Offline.kt; si se quita, se cierra la sesion). NO esta confirmado que
-                //  el telefono sea Widevine L3. En AA todavia no se probo Netflix.
-                //  Ideas pendientes: bloquear solo fuera de /watch/, build release firmado, probar en otro telefono.
+                //  y Netflix cierra la sesion (ver el bloqueo en Offline.kt; si se quita, se cierra la sesion). El telefono ES Widevine
+                //  L1 (MediaDrm) y el nivel de robustez del WebView NO explica el fallo. En AA todavia no se probo Netflix.
+                //  Bloquear solo fuera de /watch/ ya se probo (sigue M7702-1003). Pendientes: otro telefono y Android Auto.
+                //  Resumen vigente: docs/NETFLIX-DRM.md
                 // applyDesktopHints(settings)
                 // if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                 //     androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())

@@ -62,6 +62,14 @@ internal open class OfflineRetry(ctx: Context, private val overlay: View) : WebV
         val path = u.path.orEmpty()
         if (u.host?.endsWith("netflix.com") == true && !Regex("\\.(js|css|png|jpg|svg|woff2?|ico|webp)$").containsMatchIn(path)) {
             // ===================== NETFLIX: BLOQUEO DE PETICIONES DE REPRODUCCION =====================
+            // RESUMEN ACTUAL (2026-12-16): Netflix NO reproduce ningun titulo (M7702-1003; la sesion se mantiene). Falla al crear la
+            //   sesion DRM (OEMCrypto_Open status=31, session_count_=17) antes de pedir licencia; causa desconocida.
+            //   DESCARTADO: que el WebView solo ofrezca SW_SECURE_CRYPTO sea la causa (Chrome de escritorio con solo SW_SECURE_* reproduce
+            //   Netflix y la demo de Shaka reproduce Widevine en este WebView). Las hipotesis de abajo del tipo "Netflix recibe L3 y por eso
+            //   falla" y "cambiar el proveedor de WebView" quedan DESCARTADAS; se conservan como historial.
+            //   GeckoView se probo en la rama feature/test-gecko (no esta en master): tampoco reproduce (F7111/F7121).
+            //   DETALLE ORDENADO Y VIGENTE: docs/NETFLIX-DRM.md. Ante contradicciones, manda ese documento.
+            //   Mosaicos de prueba "DRM Test", "Shaka Player" y "DRM Diag" (home.html): solo con modo desarrollador (Ajustes > Version x7).
             // QUE HACE: para hosts *.netflix.com (sin estaticos js/css/imagenes), si la ruta contiene /msl/playapi o /nq/msl_v1
             //   no sale a internet y se responde un 403 falso con cuerpo {} (+ cabecera CORS). Esas rutas son las que usa el
             //   reproductor web de Netflix para pedir manifiesto (licensedmanifest), tokens (pbo_tokens) y licencia DRM (pbo_licenses).

@@ -140,9 +140,9 @@ class LoginActivity : Activity() {
                 //  ni el error M7121-1957-205064 ni el cierre de sesion. Se dejan comentadas por si se retoma la prueba
                 //  (mismas 3 lineas que en PlayerScreen.kt).
                 //  Lo verificado: en /browse la pagina intenta reproducir sola, el DRM del WebView falla (ERROR_DRM_RESOURCE_BUSY)
-                //  y Netflix cierra la sesion (ver el bloqueo en Offline.kt). NO esta confirmado que el telefono sea Widevine L3
-                //  (el log del HAL dice "Level 3 Build Info" pero Chromium pide nivel 1). En Chrome del mismo telefono tambien falla,
-                //  con otro error. Pendiente: probar bloquear solo fuera de /watch/ y un build release firmado.
+                //  y Netflix cierra la sesion (ver el bloqueo en Offline.kt). El telefono ES Widevine L1 (MediaDrm), y el nivel de
+                //  robustez del WebView NO explica el fallo. Bloquear solo fuera de /watch/ ya se probo: sigue M7702-1003.
+                //  Resumen vigente y pendientes (otro telefono, Android Auto): docs/NETFLIX-DRM.md
                 // applyDesktopHints(settings)
                 // if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                 //     androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
