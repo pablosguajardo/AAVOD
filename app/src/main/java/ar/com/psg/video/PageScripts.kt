@@ -38,6 +38,9 @@ internal const val PAGE_JS =
         "if(v&&v.__ys!==v.currentSrc){v.__ys=v.currentSrc;v.__yu=0;v.__fl=0}" +
         "const fb=/(^|\\.)facebook\\.com\$/.test(location.hostname);" +
         "if(fb&&on&&!v.__fl){v.__fl=1;console.log('AAVOD fb state muted='+v.muted+' vol='+v.volume+' src='+(v.currentSrc||'').slice(0,30))}" +
+        "if(on&&/(^|\\.)tiktok\\.com\$/.test(location.hostname)){" +
+        "if(!v.__tl){v.__tl=1;v.addEventListener('volumechange',()=>{if(v.muted||v.volume===0){v.muted=false;v.volume=1}})}" +
+        "if(v.muted||v.volume===0){v.muted=false;v.volume=1}}" +
         "if(on&&(v.muted||v.volume===0)&&!v.__yu&&/(^|\\.)(pluto\\.tv|instagram\\.com|facebook\\.com)\$/.test(location.hostname)){" +
         "v.__yu=1;v.muted=false;v.volume=1;" +
         "if(fb)setTimeout(()=>console.log('AAVOD fb after muted='+v.muted+' vol='+v.volume),1500)}" +
