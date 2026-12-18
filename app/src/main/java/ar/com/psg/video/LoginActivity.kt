@@ -92,6 +92,19 @@ class LoginActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) =
         locationAnswered()
 
+    // UA por defecto del WebView. Con el UA de escritorio inventado Google rechaza el login (2026-12-17, verificado: con el UA propio
+    // funciona), asi que solo accounts.google.com lo usa. El resto (Disney, etc.) sigue con desktopUa: quitar "Mobile" al UA propio
+    // no alcanza, Disney pidio la app (HIPOTESIS: por el token Android).
+    private var phoneBaseUa: String? = null
+
+    private fun uaFor(url: String?): String = if (isCarSignIn(url)) phoneBaseUa.orEmpty() else desktopUa(phoneBaseUa)
+
+    private fun loadWithUa(view: WebView, url: String) {
+        val ua = uaFor(url)
+        if (view.settings.userAgentString != ua) view.settings.userAgentString = ua
+        view.loadUrl(url)
+    }
+
     private var client: OfflineRetry? = null
     private var web: WebView? = null
     private var bar: RemoteBar? = null
@@ -124,6 +137,15 @@ class LoginActivity : Activity() {
                 checkSignIn()
             }
 
+            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                val target = request.url.toString()
+                if (request.isForMainFrame && request.url.scheme == "https" && view.settings.userAgentString != uaFor(target)) {
+                    loadWithUa(view, target)
+                    return true
+                }
+                return super.shouldOverrideUrlLoading(view, request)
+            }
+
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                 super.doUpdateVisitedHistory(view, url, isReload)
                 barBox.visibility = if (isCarSignIn(url)) View.GONE else View.VISIBLE
@@ -135,7 +157,8 @@ class LoginActivity : Activity() {
             addView(WebView(context).also { web = it }.apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                settings.userAgentString = desktopUa(settings.userAgentString)
+                phoneBaseUa = settings.userAgentString
+                settings.userAgentString = desktopUa(phoneBaseUa)
                 // TODO: Netflix. Estas 3 lineas (client hints de escritorio y sin X-Requested-With) se probaron y NO cambiaron nada:
                 //  ni el error M7121-1957-205064 ni el cierre de sesion. Se dejan comentadas por si se retoma la prueba
                 //  (mismas 3 lineas que en PlayerScreen.kt).
@@ -143,6 +166,10 @@ class LoginActivity : Activity() {
                 //  y Netflix cierra la sesion (ver el bloqueo en Offline.kt). El telefono ES Widevine L1 (MediaDrm), y el nivel de
                 //  robustez del WebView NO explica el fallo. Bloquear solo fuera de /watch/ ya se probo: sigue M7702-1003.
                 //  Resumen vigente y pendientes (otro telefono, Android Auto): docs/NETFLIX-DRM.md
+                // EXPERIMENTO (2026-12-17): el login de Google/YouTube pasó a dar "no puedes acceder, el navegador o la app podría no ser segura"
+                //  sin cambios de código en esa zona. HIPOTESIS (no verificada): Google detecta el WebView por X-Requested-With y por
+                //  userAgentData (mobile=true, Android WebView) que contradice al UA de escritorio. Si no ayuda, volver a comentar estas líneas.
+                //  (experimento revertido: no cambió nada con UA de escritorio, la prueba ahora es solo el UA)
                 // applyDesktopHints(settings)
                 // if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                 //     androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
@@ -266,7 +293,7 @@ class LoginActivity : Activity() {
         }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         addView(android.widget.Button(context, null, android.R.attr.borderlessButtonStyle).apply {
             setText(R.string.banner_signin)
-            setOnClickListener { web?.loadUrl(SIGN_IN_URL) }
+            setOnClickListener { web?.let { loadWithUa(it, SIGN_IN_URL) } }
         })
         addView(android.widget.ImageButton(context).apply {
             setImageResource(R.drawable.ic_close)

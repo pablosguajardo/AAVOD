@@ -24,7 +24,8 @@ class PlutoChannelTest {
     @Test
     fun `PLUTO-03 every site including pluto gets the desktop user agent`() {
         assertEquals(desktopUa(base), userAgentFor("https://pluto.tv/latam/live-tv/abc", base))
-        assertEquals(desktopUa(base), userAgentFor("https://www.youtube.com/", base))
+        // PRUEBA (2026-12-17): en el auto youtube.com usa el UA propio del WebView (movil); si se revierte la prueba, volver a desktopUa(base).
+        assertEquals(base, userAgentFor("https://www.youtube.com/", base))
         assertEquals(desktopUa(base), userAgentFor(HOME_URL, base))
     }
 }

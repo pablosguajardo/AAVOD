@@ -69,8 +69,10 @@ internal fun mobileUa(defaultUa: String?): String {
 internal fun isPlutoUrl(url: String) =
     runCatching { java.net.URI(url).host.orEmpty().let { it == "pluto.tv" || it.endsWith(".pluto.tv") } }.getOrDefault(false)
 
-@Suppress("UNUSED_PARAMETER")
-internal fun userAgentFor(url: String, defaultUa: String?) = desktopUa(defaultUa)
+// PRUEBA (2026-12-17, pedida por el usuario): en el auto youtube.com usa el UA movil propio del WebView; el resto, desktopUa.
+// isYoutubeUrl vive en ScreenRules.kt.
+internal fun userAgentFor(url: String, defaultUa: String?) =
+    if (isYoutubeUrl(url)) defaultUa.orEmpty() else desktopUa(defaultUa)
 
 internal fun applyDesktopHints(settings: android.webkit.WebSettings) {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) return
