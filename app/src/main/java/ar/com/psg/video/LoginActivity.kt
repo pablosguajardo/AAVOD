@@ -152,6 +152,14 @@ class LoginActivity : Activity() {
                     override fun onPermissionRequest(request: android.webkit.PermissionRequest) = grantProtectedMedia(request)
                 }
                 webViewClient = retrying
+                // Sonda de solo lectura (assets/net_probe.js): registra configs EME, createSession y respuestas de reproduccion en /watch.
+                // Solo con modo desarrollador (se evalua al abrir la app) y solo en netflix.com. Salida: logcat "AAVOD net ...".
+                if (developerMode(this@LoginActivity) &&
+                    androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)
+                ) {
+                    val probe = assets.open("net_probe.js").bufferedReader().use { it.readText() }
+                    androidx.webkit.WebViewCompat.addDocumentStartJavaScript(this, probe, setOf("https://www.netflix.com"))
+                }
                 loadUrl(HOME_URL)
             })
             addView(offline)
