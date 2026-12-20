@@ -41,8 +41,9 @@ internal const val PAGE_JS =
         "if(on&&/(^|\\.)tiktok\\.com\$/.test(location.hostname)){" +
         "if(!v.__tl){v.__tl=1;v.addEventListener('volumechange',()=>{if(v.muted||v.volume===0){v.muted=false;v.volume=1}})}" +
         "if(v.muted||v.volume===0){v.muted=false;v.volume=1}}" +
-        "if(on&&(v.muted||v.volume===0)&&!v.__yu&&/(^|\\.)(pluto\\.tv|instagram\\.com|facebook\\.com)\$/.test(location.hostname)){" +
+        "if(on&&(v.muted||v.volume===0)&&!v.__yu&&/(^|\\.)(pluto\\.tv|instagram\\.com|facebook\\.com|youtube\\.com)\$/.test(location.hostname)){" +
         "v.__yu=1;v.muted=false;v.volume=1;" +
+        "if(yt){const yp=document.getElementById('movie_player');if(yp&&yp.unMute)yp.unMute()}" +
         "if(fb)setTimeout(()=>console.log('AAVOD fb after muted='+v.muted+' vol='+v.volume),1500)}" +
         "if(/(^|\\.)tiktok\\.com\$/.test(location.hostname)){const c=[...document.querySelectorAll('[class*=captcha i],[id*=captcha i]')]" +
         ".find(e=>e.getBoundingClientRect().width>100&&e.getBoundingClientRect().height>60);yta.captcha(!!c)}" +
@@ -95,7 +96,16 @@ internal const val JS_CAPTCHA =
         "console.log('AAVOD captcha cands='+JSON.stringify(cand.slice(0,6).map(e=>e.tagName+'.'+(e.className+'').slice(0,40)))+' pick='+!!h);" +
         "if(!h)return null;const q=h.getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2]})()"
 private fun shortStepJs(d: Int, other: String) =
-    "(()=>{if(/(^|\\.)pluto\\.tv\$/.test(location.hostname)){" +
+    "(()=>{if(/(^|\\.)youtube\\.com\$/.test(location.hostname)){" +
+        "const h=window.__ytaMS&&window.__ytaMS['${if (d > 0) "nexttrack" else "previoustrack"}'];" +
+        "if(typeof h==='function'){console.log('AAVOD yt mediasession ${if (d > 0) "next" else "prev"}');" +
+        "h({action:'${if (d > 0) "nexttrack" else "previoustrack"}'});return}" +
+        "const yp=document.getElementById('movie_player'),fn=yp&&yp['${if (d > 0) "nextVideo" else "previousVideo"}'];" +
+        "let pl=null,pi=-1;try{pl=yp&&yp.getPlaylist&&yp.getPlaylist();pi=yp&&yp.getPlaylistIndex?yp.getPlaylistIndex():-1}catch(e){}" +
+        "const inList=/[?&]list=/.test(location.search)&&(!Array.isArray(pl)||pl.length===0||(${if (d > 0) "pi<pl.length-1" else "pi>0"}));" +
+        "if(typeof fn==='function'&&inList){console.log('AAVOD yt playerapi ${if (d > 0) "nextVideo" else "previousVideo"} pi='+pi+' len='+(Array.isArray(pl)?pl.length:'-'));fn.call(yp);return}" +
+        "console.log('AAVOD yt nolist d=$d player='+!!yp+' fn='+typeof fn+' pi='+pi+' len='+(Array.isArray(pl)?pl.length:'-')+' search='+location.search.slice(0,40))}" +
+        "if(/(^|\\.)pluto\\.tv\$/.test(location.hostname)){" +
         "const rows=[...document.querySelectorAll('[class*=epg_epgRow][data-index]')].map(r=>({r,k:+r.dataset.index})).sort((a,b)=>a.k-b.k);" +
         "let cur=window.__plIdx;" +
         "if(cur==null){const m=rows.find(o=>o.r.querySelector('[aria-current],[aria-selected=true],[class*=active i],[class*=selected i],[class*=current i],[class*=playing i]'));cur=m?m.k:null}" +
@@ -123,10 +133,26 @@ private fun shortStepJs(d: Int, other: String) =
         "if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight+5)break;e=e.parentElement}" +
         "const t=e&&e!==document.body?e:document.scrollingElement;" +
         "t.scrollBy({top:$d*Math.max(t.clientHeight,innerHeight*0.9),behavior:'smooth'})},600)})()"
-internal val JS_RESTART = shortStepJs(-1, "(v=>v&&(v.currentTime=0))($MAIN_VIDEO_JS)")
+// "Anterior" sin logica propia del sitio = boton atras de la pantalla (history.back). Pluto, Twitch, TikTok, Instagram y Facebook
+// conservan su fallback de siempre: reiniciar el video.
+internal val JS_RESTART = shortStepJs(
+    -1,
+    "(()=>{if(/(pluto\\.tv|twitch\\.tv|tiktok\\.com|instagram\\.com|facebook\\.com)\$/.test(location.hostname)){" +
+        "(v=>v&&(v.currentTime=0))($MAIN_VIDEO_JS)}else{history.back()}})()",
+)
 internal fun jsSeekBy(seconds: Int) =
     "(v=>v&&(v.currentTime=Math.max(0,Math.min(v.duration||1e9,v.currentTime+($seconds)))))(${MAIN_VIDEO_JS})"
 internal fun jsSeekTo(seconds: Double) = "(v=>v&&(v.currentTime=$seconds))(${MAIN_VIDEO_JS})"
+// Pide pantalla completa sobre el contenedor del video (genérico: no depende de botones de YouTube). Debe ejecutarse justo
+// después de un toque real (gesto del usuario). Si el toque pausó el video, lo reanuda. Deja trazas "AAVOD fs ...".
+internal val JS_FULLSCREEN =
+    "(v=>{if(!v||document.fullscreenElement||document.webkitFullscreenElement)return;" +
+        "const t=(v.closest&&v.closest('#movie_player,.html5-video-player'))||v.parentElement||v;" +
+        "const f=t.requestFullscreen||t.webkitRequestFullscreen;" +
+        "console.log('AAVOD fs request tag='+t.tagName+' has='+!!f);" +
+        "if(f){try{const r=f.call(t);if(r&&r.then)r.then(()=>console.log('AAVOD fs ok'),e=>console.log('AAVOD fs fail '+e))}" +
+        "catch(e){console.log('AAVOD fs throw '+e)}}" +
+        "setTimeout(()=>{if(v.paused)v.play()},400)})(${MAIN_VIDEO_JS})"
 internal const val JS_PREVIOUS = "0"
 internal val JS_NEXT = shortStepJs(1, "0")
 internal const val JS_GEOMETRY =

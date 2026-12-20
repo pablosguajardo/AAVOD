@@ -8,3 +8,5 @@ local.properties
 .specs
 .kotlin
 app/release
+log_out.txt
+log_out2.txt

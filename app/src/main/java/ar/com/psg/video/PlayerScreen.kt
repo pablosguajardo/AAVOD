@@ -69,6 +69,14 @@ internal fun mobileUa(defaultUa: String?): String {
 internal fun isPlutoUrl(url: String) =
     runCatching { java.net.URI(url).host.orEmpty().let { it == "pluto.tv" || it.endsWith(".pluto.tv") } }.getOrDefault(false)
 
+// URL con la que arranca la pantalla del auto: la pendiente manda; si no, la de memoria; si no (proceso reiniciado) la guardada
+// cuando "resumeOnReconnect" esta activo; si no, la home.
+internal fun startUrl(current: String, pending: String?, resume: Boolean, saved: String?): String =
+    pending ?: current.ifEmpty { if (resume) saved?.takeIf { it.startsWith("https://") }.orEmpty() else "" }.ifEmpty { HOME_URL }
+
+// El aviso de seguridad del auto solo se muestra al arrancar en la home.
+internal fun noticeDue(url: String) = url.startsWith(HOME_URL)
+
 // PRUEBA (2026-12-17, pedida por el usuario): en el auto youtube.com usa el UA movil propio del WebView; el resto, desktopUa.
 // isYoutubeUrl vive en ScreenRules.kt.
 internal fun userAgentFor(url: String, defaultUa: String?) =
@@ -128,6 +136,10 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         pageUrl = HOME_URL
         load(pageUrl)
     }
+    // Pantalla completa: se recuerda en prefs ("wasFullscreen") y se restaura al empezar a reproducir tras reanudar. tearingDown evita
+    // borrar el recuerdo cuando el cierre de la pantalla completa lo provoca el apagado del auto (teardown) y no el usuario.
+    private var restoreFs = false
+    private var tearingDown = false
     private var hintShown = false
     private var hint: GestureHint? = null
     private var toggleShown = false
@@ -208,8 +220,8 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     private val wheelTick = Runnable { wheel.tick() }
     private val wheel: WheelKeys = WheelKeys({ ui.postDelayed(wheelTick, it) }, { ui.removeCallbacks(wheelTick) }) {
         when (it) {
-            Wheel.NEXT -> js(JS_NEXT)
-            Wheel.PREVIOUS -> js(previousJs(hasPrevious))
+            Wheel.NEXT -> { android.util.Log.d("AAVODwheel", "NEXT webView=${webView != null} url=${pageUrl.take(60)}"); js(JS_NEXT) }
+            Wheel.PREVIOUS -> { android.util.Log.d("AAVODwheel", "PREVIOUS webView=${webView != null} url=${pageUrl.take(60)}"); js(previousJs(hasPrevious)) }
             Wheel.FORWARD -> js(jsSeekBy(10))
             Wheel.BACK -> js(jsSeekBy(-10))
         }
@@ -226,8 +238,8 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
             }
             override fun onPlay() { js(JS_PLAY) }
             override fun onPause() { js(JS_PAUSE) }
-            override fun onSkipToNext() { js(JS_NEXT) }
-            override fun onSkipToPrevious() { js(previousJs(hasPrevious)) }
+            override fun onSkipToNext() { android.util.Log.d("AAVODwheel", "onSkipToNext"); js(JS_NEXT) }
+            override fun onSkipToPrevious() { android.util.Log.d("AAVODwheel", "onSkipToPrevious"); js(previousJs(hasPrevious)) }
             override fun onSeekTo(pos: Long) { js(jsSeekTo(pos / 1000.0)) }
             override fun onCustomAction(action: String, extras: Bundle?) {
                 when (action) {
@@ -241,9 +253,10 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     init {
         carLink = this
         ctx.getCarService(AppManager::class.java).setSurfaceCallback(this)
-        pendingUrl?.let { pageUrl = it }
+        restoreFs = pendingUrl == null && flag(ctx, "resumeOnReconnect") && prefs(ctx).getBoolean("wasFullscreen", false)
+        pageUrl = startUrl(pageUrl, pendingUrl, flag(ctx, "resumeOnReconnect"), prefs(ctx).getString("lastUrl", null))
         pendingUrl = null
-        pageUrl = pageUrl.ifEmpty { HOME_URL }
+        if (pageUrl.startsWith(HOME_URL)) restoreFs = false
         setPlaying(false)
         listenSpeed()
         lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -291,9 +304,22 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
 
     private fun js(code: String) { webView?.evaluateJavascript(code, null) }
 
+    // Restaura la pantalla completa: un toque real (gesto de usuario) en el centro y enseguida requestFullscreen() sobre el video.
+    private fun enterFullscreen() {
+        val (w, h) = displaySize ?: return
+        val (l, t, r, b) = webViewBounds(w, h, area)
+        android.util.Log.d("AAVODfs", "restore tap ${(l + r) / 2},${(t + b) / 2} url=${pageUrl.take(60)}")
+        tap(((l + r) / 2).toFloat(), ((t + b) / 2).toFloat())
+        ui.postDelayed({ js(JS_FULLSCREEN) }, 150)
+    }
+
     private fun setPlaying(p: Boolean) {
         val visible = display?.surface != null && cover?.shown != true && screenManager.top === this
         if (p) stopEnd()
+        if (p && restoreFs && display?.surface != null) {
+            restoreFs = false
+            ui.postDelayed({ if (webView != null && exitFullscreen == null) enterFullscreen() }, 1500)
+        }
         if (p && takeGestureHint(prefs(carContext), onWatch, visible, hintShown)) {
             hintShown = true
             hint?.show()
@@ -450,7 +476,8 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     override fun onGetTemplate(): androidx.car.app.model.Template {
         if (!noticeShown) {
             noticeShown = true
-            ui.post { if (lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) screenManager.push(CarNoticeScreen(carContext)) }
+            if (noticeDue(pageUrl))
+                ui.post { if (lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) screenManager.push(CarNoticeScreen(carContext)) }
         }
         val pinned = stripsPinned(onWatch, playing, carContext.carAppApiLevel)
         if (pinned != pin) { pin = pinned; fitToArea() }
@@ -570,6 +597,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                             view.reload()
                         }
                         pageUrl = url
+                        if (url.startsWith("https://")) prefs(carContext).edit().putString("lastUrl", url).apply()
                         invalidate()
                         dropVideoIfGone()
                     }
@@ -580,9 +608,18 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
 
                     override fun onPermissionRequest(request: android.webkit.PermissionRequest) = grantProtectedMedia(request)
 
+                    // Reenvia a logcat los console.log "AAVOD ..." de las paginas: en la build firmada (no debuggable) la consola no sale sola.
+                    override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                        if (!m.message().contains("AAVOD")) return false
+                        android.util.Log.d("AAVODjs", m.message().take(300))
+                        return true
+                    }
+
                     override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                         custom = view
                         exitFullscreen = callback
+                        prefs(carContext).edit().putBoolean("wasFullscreen", true).apply()
+                        android.util.Log.d("AAVODfs", "entered")
                         frame.addView(view, 1)
                         fitToArea()
                     }
@@ -591,6 +628,8 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                         custom?.let(frame::removeView)
                         custom = null
                         exitFullscreen = null
+                        if (!tearingDown) prefs(carContext).edit().putBoolean("wasFullscreen", false).apply()
+                        android.util.Log.d("AAVODfs", "left tearingDown=$tearingDown")
                     }
                 }
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
@@ -627,6 +666,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     }
 
     private fun teardown() {
+        tearingDown = true
         client?.release()
         client = null
         webView?.destroy()
@@ -659,6 +699,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         displaySize = null
         widest = null
         areaEverUp = false
+        tearingDown = false
     }
 
     override fun onStableAreaChanged(stableArea: android.graphics.Rect) {
