@@ -178,6 +178,7 @@ class LoginActivity : Activity() {
                 webChromeClient = object : android.webkit.WebChromeClient() {
                     override fun onPermissionRequest(request: android.webkit.PermissionRequest) = grantProtectedMedia(request)
                 }
+                addJavascriptInterface(IptvBridge(this@LoginActivity), "iptv")
                 webViewClient = retrying
                 // Sonda de solo lectura (assets/net_probe.js): registra configs EME, createSession y respuestas de reproduccion en /watch.
                 // Solo con modo desarrollador (se evalua al abrir la app) y solo en netflix.com. Salida: logcat "AAVOD net ...".
@@ -386,7 +387,7 @@ class LoginActivity : Activity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            MENU_BACK -> web?.takeIf { it.canGoBack() }?.goBack()
+            MENU_BACK -> backIptvFirst { web?.takeIf { it.canGoBack() }?.goBack() }
             MENU_HOME -> web?.loadUrl(HOME_URL)
             else -> startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -395,7 +396,16 @@ class LoginActivity : Activity() {
 
     private var lastBackAt = 0L
 
-    private fun handleBack() {
+    // En la pantalla IPTV, atras cierra primero el video o el selector (iptvBack); si no habia nada abierto, ejecuta `otherwise`.
+    private fun backIptvFirst(otherwise: () -> Unit) {
+        val w = web
+        if (w == null || w.url.orEmpty().contains("/assets/iptv.html").not()) return otherwise()
+        w.evaluateJavascript("(typeof iptvBack==='function')&&iptvBack()") { if (it != "true") otherwise() }
+    }
+
+    private fun handleBack() = backIptvFirst { handleBackDefault() }
+
+    private fun handleBackDefault() {
         val w = web
         val url = w?.url.orEmpty()
         if (w != null && !url.startsWith(HOME_URL)) {

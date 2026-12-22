@@ -152,6 +152,58 @@ def sync(db, table, cols, new, old_rows):
     return len(added), len(changed), len(gone)
 
 
+def export(db):
+    """Genera la base liviana para la app (export_db, por defecto out/iptv.db), reconstruida completa en cada corrida.
+    Se copia a mano a app/src/main/assets/iptv.db. Sin user_agent/referrer/source: los streams que los exigen se excluyen.
+    channel.id sigue el orden alfabetico, asi que ORDER BY id es orden por nombre. Sin idioma = 'und' (la pantalla lo muestra como Otros)."""
+    path = os.path.normpath(os.path.join(HERE, CFG.get("export_db", "out/iptv.db")))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    org = next((s for s in CFG["sources"] if s["type"] == "iptvorg"), None)
+    names = {t: ({(x.get("code") or x.get("id")): x["name"] for x in jload(org, t)} if org else {})
+             for t in ("languages", "countries", "categories")}
+    streams = {}
+    for url, key, quality, ua, ref in db.execute("SELECT url,key,quality,user_agent,referrer FROM stream ORDER BY url"):
+        if not ua and not ref:  # el WebView no puede mandar user-agent/referrer propios
+            streams.setdefault(key, []).append((url, quality))
+    out = sqlite3.connect(tmp)
+    out.executescript("""
+        CREATE TABLE channel(id INTEGER PRIMARY KEY, key TEXT, name TEXT, country TEXT, logo TEXT);
+        CREATE TABLE channel_lang(channel_id INTEGER, lang TEXT);
+        CREATE TABLE channel_cat(channel_id INTEGER, cat TEXT);
+        CREATE TABLE stream(channel_id INTEGER, url TEXT, quality TEXT);
+        CREATE TABLE language(code TEXT PRIMARY KEY, name TEXT, n INTEGER);
+        CREATE TABLE country(code TEXT PRIMARY KEY, name TEXT, n INTEGER);
+        CREATE TABLE category(code TEXT PRIMARY KEY, name TEXT, n INTEGER);
+    """)
+    for key, name, country, langs, cats, logo in db.execute("SELECT * FROM channel ORDER BY name COLLATE NOCASE, key"):
+        if key not in streams:
+            continue
+        cid = out.execute("INSERT INTO channel(key,name,country,logo) VALUES(?,?,?,?)", (key, name, country, logo)).lastrowid
+        out.executemany("INSERT INTO channel_lang VALUES(?,?)", [(cid, l) for l in (langs.split(",") if langs else ["und"])])
+        out.executemany("INSERT INTO channel_cat VALUES(?,?)", [(cid, c) for c in (cats.split(",") if cats else ["und"])])
+        out.executemany("INSERT INTO stream VALUES(?,?,?)", [(cid, u, q) for u, q in streams[key]])
+    for table, col, src, other in (("language", "lang", "languages", "channel_lang"), ("country", "country", "countries", "channel"),
+                                   ("category", "cat", "categories", "channel_cat")):
+        for code, n in out.execute("SELECT %s, COUNT(*) FROM %s GROUP BY %s" % (col, other, col)).fetchall():
+            label = "Other" if code in ("und", "") else names[src].get(code, code)
+            out.execute("INSERT INTO %s VALUES(?,?,?)" % table, (code or "und", label, n))
+    out.executescript("""
+        CREATE INDEX channel_lang_i ON channel_lang(lang, channel_id);
+        CREATE INDEX channel_cat_i ON channel_cat(cat, channel_id);
+        CREATE INDEX channel_country_i ON channel(country, id);
+        CREATE INDEX stream_i ON stream(channel_id);
+        CREATE INDEX channel_key_i ON channel(key);
+    """)
+    out.commit()
+    out.execute("VACUUM")
+    out.close()
+    os.replace(tmp, path)
+    print("exportado: %s (%d KB)" % (path, os.path.getsize(path) // 1024))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     os.makedirs(RAW, exist_ok=True)
@@ -177,6 +229,7 @@ def main():
                  db.execute("SELECT * FROM channel").fetchall())
         s = sync(db, "stream", ["url", "key", "quality", "user_agent", "referrer", "source"], srows,
                  db.execute("SELECT * FROM stream").fetchall())
+    export(db)
     print("canales: +%d ~%d -%d | streams: +%d ~%d -%d" % (c + s))
     print("total: %d canales, %d streams, %d KB, %s" % (len(rows), len(srows), os.path.getsize(DB) // 1024,
                                                       time.strftime("%Y-%m-%d %H:%M")))

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPTV</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #111; --tile: #eceff1; --tile-active: #cfd8dc; --mut: #607d8b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #000; --fg: #fff; --tile: #1f1f1f; --tile-active: #333; --mut: #90a4ae; } }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: sans-serif; }
+  body { padding: 12px 16px 24px; box-sizing: border-box; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  button { font: inherit; border: 0; border-radius: 14px; background: var(--tile); color: var(--fg); padding: 14px 18px; font-size: 18px; font-weight: bold; }
+  button:active { background: var(--tile-active); }
+  .count { color: var(--mut); font-size: 16px; }
+  .row { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 8px 12px; margin-bottom: 8px; border-radius: 14px; background: var(--tile); }
+  .row:active { background: var(--tile-active); }
+  .row img, .row .ph { width: 56px; height: 56px; flex: none; object-fit: contain; border-radius: 8px; }
+  .row .n { font-size: 20px; font-weight: bold; }
+  .row .c { font-size: 14px; color: var(--mut); }
+  .row .t { flex: 1; min-width: 0; }
+  .star { flex: none; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; font-size: 34px; color: var(--mut); border-radius: 12px; }
+  .star.on { color: #ffc107; }
+  .del { flex: none; min-width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #e53935; border-radius: 12px; }
+  #add { display: none; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  #add.on { display: flex; }
+  #add input { flex: 1 1 200px; font: inherit; font-size: 18px; padding: 12px; border-radius: 12px; border: 1px solid var(--mut); background: var(--bg); color: var(--fg); }
+  body.picking #add { display: none; }
+  body.vw #bl, body.vw #bc, body.vw #bg { display: none; }
+  #player { position: fixed; inset: 0; background: var(--bg); overflow: auto; padding: 16px; box-sizing: border-box; display: none; }
+  #player.on { display: block; }
+  #picker { display: none; }
+  body.picking #picker { display: block; }
+  body.picking .bar, body.picking #list, body.picking #msg, body.picking #sentinel { display: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+  .grid button { min-height: 90px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .grid small { color: var(--mut); font-weight: normal; font-size: 14px; }
+  #player { padding: 0; background: #000; overflow: hidden; }
+  #player video { width: 100%; height: 100%; background: #000; }
+  #pbar { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; z-index: 2; }
+  #pname { color: #fff; text-shadow: 0 0 4px #000; font-weight: bold; flex: 1; }
+  #msg { padding: 24px; color: var(--mut); font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="bar"><button id="bv"></button><button id="bl"></button><button id="bc"></button><button id="bg"></button><span class="count" id="count"></span></div>
+<div id="add"><input id="an" placeholder="Name (optional)"><input id="au" placeholder="Stream URL (https://...m3u8)" inputmode="url"><button id="asave">Save</button></div>
+<div id="list"></div>
+<div id="msg"></div>
+<div id="sentinel"></div>
+<div id="picker"><div class="grid" id="pgrid"></div></div>
+<div id="player"><div id="pbar"><span id="pname"></span></div><video id="v" controls autoplay playsinline></video></div>
+<script>
+const L2 = { es: 'spa', en: 'eng', pt: 'por', fr: 'fra', de: 'deu', it: 'ita', ru: 'rus', ar: 'ara', hi: 'hin', zh: 'zho', ro: 'ron', tr: 'tur',
+  pl: 'pol', nl: 'nld', ja: 'jpn', ko: 'kor', uk: 'ukr', el: 'ell', he: 'heb', id: 'ind', sv: 'swe', hu: 'hun', cs: 'ces', bg: 'bul',
+  sr: 'srp', hr: 'hrv', sq: 'sqi', fa: 'fas', th: 'tha', vi: 'vie', ca: 'cat' };
+const $ = id => document.getElementById(id);
+const CHUNK = 60;
+const AMP = String.fromCharCode(38);
+const ESC = { '&': AMP + 'amp;', '<': AMP + 'lt;', '>': AMP + 'gt;', '"': AMP + 'quot;' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ESC[c]);
+const J = s => JSON.parse(s || '[]');
+const CAN = (() => { try { return iptv.canAdd(); } catch (e) { return false; } })();
+let meta = null, f = { view: '', lang: '', country: '', cat: '' }, offset = 0, done = false, busy = false, cur = null, savedY = 0;
+const KINDS = { view: ['views', 'bv', 'View'], lang: ['languages', 'bl', 'Language'], country: ['countries', 'bc', 'Country'], cat: ['categories', 'bg', 'Category'] };
+
+function nameOf(kind) {
+  const v = f[kind];
+  if (!v) return 'All';
+  const it = meta[KINDS[kind][0]].find(x => x.c === v);
+  return it ? it.n : v;
+}
+function labels() { for (const k in KINDS) $(KINDS[k][1]).textContent = KINDS[k][2] + ': ' + nameOf(k) + ' \u25BE'; }
+
+function defaults() {
+  const s = localStorage.getItem('iptvFilters');
+  if (s) { try { f = Object.assign(f, JSON.parse(s)); return; } catch (e) {} }
+  const code = L2[(navigator.language || 'en').slice(0, 2).toLowerCase()];
+  f.lang = meta.languages.some(x => x.c === code) ? code : '';
+}
+
+function showAdd() {
+  document.body.classList.toggle('vw', !!f.view);
+  $('add').classList.toggle('on', f.view === 'mine' && CAN);
+}
+
+function reload() {
+  localStorage.setItem('iptvFilters', JSON.stringify(f));
+  labels();
+  showAdd();
+  $('list').innerHTML = '';
+  $('msg').textContent = '';
+  offset = 0; done = false;
+  window.scrollTo(0, 0);
+  more();
+}
+
+function more() {
+  if (busy || done) return;
+  busy = true;
+  const flt = f.view ? ['', '', ''] : [f.lang, f.country, f.cat];
+  const part = J(iptv.list(f.view, flt[0], flt[1], flt[2], offset, CHUNK));
+  busy = false;
+  offset += part.length;
+  if (part.length < CHUNK) done = true;
+  if (!offset) $('msg').textContent = f.view === 'favs' ? 'No favorites yet (tap \u2606).' : f.view === 'mine' ? (CAN ? 'Add a URL above.' : 'URLs can only be added from the phone.') : 'No channels match these filters.';
+  $('count').textContent = offset ? offset + (done ? '' : '+') + ' channels' : '';
+  $('list').insertAdjacentHTML('beforeend', part.map(c =>
+    '<div class="row" data-i="' + c.i + '" data-n="' + esc(c.n) + '" data-k="' + esc(c.k) + '">' +
+    (c.g ? '<img loading="lazy" src="' + esc(c.g) + '" alt="">' : '<span class="ph"></span>') +
+    '<div class="t"><div class="n">' + esc(c.n) + '</div><div class="c">' + esc(c.c) + '</div></div>' +
+    '<span class="star' + (c.f ? ' on' : '') + '">' + (c.f ? '\u2605' : '\u2606') + '</span>' +
+    (f.view === 'mine' && CAN ? '<span class="del">\u2715</span>' : '') + '</div>').join(''));
+}
+
+new IntersectionObserver(es => { if (es[0].isIntersecting) more(); }, { rootMargin: '600px' }).observe($('sentinel'));
+
+function pick(kind) {
+  const all = '<button data-v="">All</button>';
+  $('pgrid').innerHTML = all + meta[KINDS[kind][0]].map(x => '<button data-v="' + esc(x.c) + '">' + esc(x.n) + '<small>' + x.k + '</small></button>').join('');
+  $('pgrid').dataset.kind = kind;
+  savedY = window.scrollY;
+  document.body.classList.add('picking');
+  window.scrollTo(0, 0);
+}
+for (const k in KINDS) $(KINDS[k][1]).addEventListener('click', () => pick(k));
+$('pgrid').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  f[$('pgrid').dataset.kind] = b.dataset.v;
+  savedY = 0;
+  closePicker();
+  reload();
+});
+
+$('list').addEventListener('click', e => {
+  const r = e.target.closest('.row');
+  if (!r) return;
+  if (e.target.closest('.del')) {
+    if (iptv.removeMine(+r.dataset.i)) reload();
+    return;
+  }
+  if (e.target.closest('.star')) {
+    const on = iptv.toggleFav(r.dataset.k);
+    const s = r.querySelector('.star');
+    s.classList.toggle('on', on);
+    s.textContent = on ? '\u2605' : '\u2606';
+    return;
+  }
+  play(+r.dataset.i, r.dataset.n);
+});
+function play(id, name) {
+  const s = J(iptv.streams(id));
+  cur = { s, i: 0, id };
+  $('pname').textContent = name;
+  localStorage.setItem('iptvNow', JSON.stringify({ i: id, n: name }));
+  $('player').classList.add('on');
+  if (!s.length) { $('pname').textContent = name + ' \u2014 unavailable'; return; }
+  load();
+}
+function load() { const v = $('v'); v.src = cur.s[cur.i][0]; v.play().catch(() => {}); }
+$('v').addEventListener('error', () => {
+  if (!cur) return;
+  if (cur.i + 1 < cur.s.length) { cur.i++; load(); } else { $('pname').textContent += ' \u2014 unavailable'; }
+});
+function stopPlayer() {
+  const v = $('v');
+  v.pause(); v.removeAttribute('src'); v.load();
+  $('player').classList.remove('on');
+  cur = null;
+  localStorage.removeItem('iptvNow');
+}
+function closePicker() {
+  document.body.classList.remove('picking');
+  window.scrollTo(0, savedY);
+}
+// La app llama a estas funciones: atras cierra el video o el selector (devuelve true si hizo algo; si no, la app navega normal)
+// y siguiente/anterior pasan al canal vecino del listado filtrado (con vuelta al inicio/final).
+function iptvBack() {
+  if ($('player').classList.contains('on')) { stopPlayer(); return true; }
+  if (document.body.classList.contains('picking')) { closePicker(); return true; }
+  return false;
+}
+function iptvStep(d) {
+  if (!cur) return false;
+  let rows = [...$('list').querySelectorAll('.row')];
+  const k = rows.findIndex(r => +r.dataset.i === cur.id);
+  if (k < 0) return false;
+  if (k + d >= rows.length && !done) { more(); rows = [...$('list').querySelectorAll('.row')]; }
+  const r = rows[(k + d + rows.length) % rows.length];
+  r.scrollIntoView({ block: 'center' });
+  play(+r.dataset.i, r.dataset.n);
+  return true;
+}
+
+$('asave').addEventListener('click', () => {
+  const u = $('au').value.trim();
+  if (!/^https?:\/\//i.test(u)) { $('msg').textContent = 'The URL must start with https:// or http://'; return; }
+  if (!iptv.addMine($('an').value, u)) { $('msg').textContent = 'Could not add it (already exists?).'; return; }
+  $('an').value = ''; $('au').value = '';
+  reload();
+});
+
+try { meta = JSON.parse(iptv.meta()); meta.views = [{ c: 'favs', n: 'Favorites', k: '' }, { c: 'mine', n: 'Added by user', k: '' }]; } catch (e) { meta = null; }
+if (!meta || !meta.languages) $('msg').textContent = 'Could not open the channel database.';
+else {
+  defaults();
+  reload();
+  // Reconexion del auto: la app recarga esta URL sin referrer y, si habia un canal en curso, se retoma. Desde la home (con referrer) no.
+  try {
+    const now = JSON.parse(localStorage.getItem('iptvNow') || 'null');
+    if (now && !document.referrer) play(now.i, now.n);
+    else localStorage.removeItem('iptvNow');
+  } catch (e) { localStorage.removeItem('iptvNow'); }
+}
+</script>
+</body>
+</html>

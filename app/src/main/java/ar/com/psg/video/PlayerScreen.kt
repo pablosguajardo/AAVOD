@@ -306,12 +306,23 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
 
     // Siguiente/anterior del volante. En YouTube (vista movil, sin botones de lista) "siguiente" no hace nada y "anterior" hace
     // lo mismo que el boton fijo de atras de la pantalla. En los demas sitios se mantiene el comportamiento de siempre.
+    private fun onIptv() = pageUrl.contains("/assets/iptv.html")
+
+    // En la pantalla IPTV, atras cierra primero el video o el selector (iptvBack); si no habia nada abierto, navega normal.
+    private fun goBackOrIptv() {
+        val wv = webView ?: return
+        if (!onIptv()) return wv.goBack()
+        wv.evaluateJavascript("(typeof iptvBack==='function')&&iptvBack()") { if (it != "true") webView?.goBack() }
+    }
+
     private fun stepNext() {
+        if (onIptv()) return js("typeof iptvStep==='function'&&iptvStep(1)")
         if (isYoutubeUrl(pageUrl)) return
         js(JS_NEXT)
     }
 
     private fun stepPrevious() {
+        if (onIptv()) return js("typeof iptvStep==='function'&&iptvStep(-1)")
         if (!isYoutubeUrl(pageUrl)) return js(previousJs(hasPrevious))
         stopEnd()
         exitFullscreen?.onCustomViewHidden() ?: webView?.goBack()
@@ -491,7 +502,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     private fun stripAction(key: String): Action = when (key) {
         "back" -> Action.Builder().setIcon(icon(R.drawable.ic_arrow_back)).setOnClickListener {
             stopEnd()
-            exitFullscreen?.onCustomViewHidden() ?: webView?.goBack()
+            exitFullscreen?.onCustomViewHidden() ?: goBackOrIptv()
         }.build()
         "home" -> Action.Builder().setIcon(icon(R.drawable.ic_home)).setOnClickListener {
             stopEnd()
@@ -594,6 +605,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                     @JavascriptInterface
                     fun captcha(up: Boolean) { captchaUp = up }
                 }, "yta")
+                addJavascriptInterface(IptvBridge(carContext), "iptv")
                 webViewClient = object : OfflineRetry(carContext, offline) {
                     override fun onLoaded(view: WebView) {
                         logCookies("car", view.url)
