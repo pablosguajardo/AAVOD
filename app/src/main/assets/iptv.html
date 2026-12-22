@@ -43,6 +43,10 @@
   #pbar { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; z-index: 2; }
   #pname { color: #fff; text-shadow: 0 0 4px #000; font-weight: bold; flex: 1; }
   #msg { padding: 24px; color: var(--mut); font-size: 18px; }
+  #hint { display: none; margin-top: 16px; padding: 12px 16px; border-radius: 14px; background: var(--tile); color: var(--mut); font-size: 15px; text-align: center; }
+  body.hint #hint { display: block; }
+  body.picking #hint { display: none; }
+  html.yta-strips body { padding-bottom: 110px; }
 </style>
 </head>
 <body>
@@ -52,6 +56,7 @@
 <div id="list"></div>
 <div id="msg"></div>
 <div id="sentinel"></div>
+<div id="hint"></div>
 <div id="picker"><div class="grid" id="pgrid"></div></div>
 <div id="player"><div id="pbar"><span id="pname"></span></div><video id="v" controls autoplay playsinline></video></div>
 <script>
@@ -87,6 +92,10 @@ function showAdd() {
   document.body.classList.toggle('vw', !!f.view);
   $('add').classList.toggle('on', f.view === 'mine' && CAN);
   $('search').classList.toggle('on', !f.view && CAN);
+  const hint = f.view === 'favs' ? 'Search channels on the phone and tap \u2606 to add them to your favorites.'
+    : f.view === 'mine' ? 'Channels must be added from the phone. They will show up here in Android Auto.' : '';
+  $('hint').textContent = hint;
+  document.body.classList.toggle('hint', !!hint);
 }
 
 function reload() {

@@ -399,8 +399,13 @@ class LoginActivity : Activity() {
     // En la pantalla IPTV, atras cierra primero el video o el selector (iptvBack); si no habia nada abierto, ejecuta `otherwise`.
     private fun backIptvFirst(otherwise: () -> Unit) {
         val w = web
-        if (w == null || w.url.orEmpty().contains("/assets/iptv.html").not()) return otherwise()
-        w.evaluateJavascript("(typeof iptvBack==='function')&&iptvBack()") { if (it != "true") otherwise() }
+        val url = w?.url.orEmpty()
+        val fn = when {
+            url.contains("/assets/iptv.html") -> "iptvBack"
+            url.contains("/assets/radio.html") -> "__lsBack"
+            else -> return otherwise()
+        }
+        w!!.evaluateJavascript("(typeof $fn==='function')&&$fn()") { if (it != "true") otherwise() }
     }
 
     private fun handleBack() = backIptvFirst { handleBackDefault() }

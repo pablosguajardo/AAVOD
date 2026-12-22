@@ -236,8 +236,8 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                 val long = k.flags and android.view.KeyEvent.FLAG_LONG_PRESS != 0
                 return wheel.key(down, k.keyCode, k.repeatCount, long) || super.onMediaButtonEvent(i)
             }
-            override fun onPlay() { if (!openHomeTile()) js(JS_PLAY) }
-            override fun onPause() { if (!openHomeTile()) js(JS_PAUSE) }
+            override fun onPlay() { if (!openHomeTile()) js(mediaJs("play", JS_PLAY)) }
+            override fun onPause() { if (!openHomeTile()) js(mediaJs("pause", JS_PAUSE)) }
             override fun onSkipToNext() { android.util.Log.d("AAVODwheel", "onSkipToNext"); stepNext() }
             override fun onSkipToPrevious() { android.util.Log.d("AAVODwheel", "onSkipToPrevious"); stepPrevious() }
             override fun onSeekTo(pos: Long) { js(jsSeekTo(pos / 1000.0)) }
@@ -308,20 +308,28 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     // lo mismo que el boton fijo de atras de la pantalla. En los demas sitios se mantiene el comportamiento de siempre.
     private fun onIptv() = pageUrl.contains("/assets/iptv.html")
 
+    // Radio (assets/radio.html) reproduce con un Audio, no con <video>: sus comandos van por __lsMedia(cmd) en la pagina.
+    private fun onRadio() = pageUrl.contains("/assets/radio.html")
+
+    private fun mediaJs(cmd: String, fallback: String) = if (onRadio()) "typeof __lsMedia==='function'&&__lsMedia('$cmd')" else fallback
+
     // En la pantalla IPTV, atras cierra primero el video o el selector (iptvBack); si no habia nada abierto, navega normal.
     private fun goBackOrIptv() {
         val wv = webView ?: return
+        if (onRadio()) return wv.evaluateJavascript("(typeof __lsBack==='function')&&__lsBack()") { if (it != "true") webView?.goBack() }
         if (!onIptv()) return wv.goBack()
         wv.evaluateJavascript("(typeof iptvBack==='function')&&iptvBack()") { if (it != "true") webView?.goBack() }
     }
 
     private fun stepNext() {
+        if (onRadio()) return js(mediaJs("next", ""))
         if (onIptv()) return js("typeof iptvStep==='function'&&iptvStep(1)")
         if (isYoutubeUrl(pageUrl)) return
         js(JS_NEXT)
     }
 
     private fun stepPrevious() {
+        if (onRadio()) return js(mediaJs("prev", ""))
         if (onIptv()) return js("typeof iptvStep==='function'&&iptvStep(-1)")
         if (!isYoutubeUrl(pageUrl)) return js(previousJs(hasPrevious))
         stopEnd()
@@ -412,6 +420,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     }
 
     private fun dropVideoIfGone() {
+        if (onRadio()) return
         if (metaKey.isEmpty() || playing || onWatch) return
         meta = null
         metaKey = ""
@@ -511,7 +520,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         }.build()
         "toggle" -> Action.Builder()
             .setIcon(icon(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow))
-            .setOnClickListener { js(JS_TOGGLE) }
+            .setOnClickListener { js(mediaJs("toggle", JS_TOGGLE)) }
             .build()
         else -> mapAction(key)
     }
@@ -531,7 +540,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         }
         val pinned = stripsPinned(onWatch, playing, carContext.carAppApiLevel)
         if (pinned != pin) { pin = pinned; fitToArea() }
-        toggleShown = playing || onWatch
+        toggleShown = playing || onWatch || onRadio()
         stripWatch = onWatch
         val actionKeys = listOfNotNull("back", "home", "toggle".takeIf { toggleShown })
         val mapKeys = mapStrip(pageUrl.startsWith(HOME_URL))

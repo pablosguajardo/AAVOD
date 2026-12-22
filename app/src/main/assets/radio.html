@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Radio</title>
+<style>
+  :root {
+    --bg: #0c0e14;
+    --panel: rgba(255, 255, 255, .07);
+    --panel-border: rgba(255, 255, 255, .12);
+    --fg: #eef1f6;
+    --fg-dim: #9aa3b5;
+    --accent: #ff4d3d;
+    --accent-rgb: 255, 77, 61;
+    --gold: #ffb43b;
+    --safe-left: 86px;      /* room for the car's side controls */
+    --safe-right: 300px;    /* room for the car's top buttons */
+    --player-h: 64px;
+  }
+  :root[data-theme="blue"]   { --accent: #3b9bff; --accent-rgb: 59, 155, 255; }
+  :root[data-theme="green"]  { --accent: #2bc48a; --accent-rgb: 43, 196, 138; }
+  :root[data-theme="purple"] { --accent: #8b5cf6; --accent-rgb: 139, 92, 246; }
+  :root[data-theme="orange"] { --accent: #ffa23b; --accent-rgb: 255, 162, 59; }
+  /* Phone: no car side/top controls to avoid, so use the full width */
+  :root.phone { --safe-left: 16px; --safe-right: 0px; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 10% -10%, rgba(var(--accent-rgb), .18), transparent 60%), var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 12px 16px 40px var(--safe-left);
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  /* ---------- Header ---------- */
+  .app-header { display: flex; align-items: center; gap: 8px; margin-right: var(--safe-right); }
+  .finder { flex: 1; min-width: 0; margin: 0; }
+  body.nosearch .finder { display: none; }
+  .finder label {
+    display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 23px;
+  }
+  .finder svg { color: var(--accent); flex-shrink: 0; }
+  .finder input {
+    flex: 1; min-width: 0; background: transparent; border: 0; outline: none;
+    color: var(--fg); font: inherit; font-size: 15px;
+  }
+  .finder input::placeholder { color: var(--fg-dim); }
+
+  .pill {
+    height: 46px; padding: 0 16px; border-radius: 23px; font-size: 14px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+
+  /* ---------- Sections ---------- */
+  .section-title {
+    margin: 16px 6px 8px; font-size: 12px; font-weight: 800; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--fg-dim);
+  }
+  .grid-fav  { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .grid-main { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+  .toggle-row { margin: 14px 0 4px; }
+  .placeholder { color: var(--fg-dim); margin: 6px; font-size: 14px; }
+
+  /* ---------- Station card ---------- */
+  .card {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    height: 64px; width: 100%; padding: 0 48px 0 10px; border-radius: 16px; text-align: left;
+    cursor: pointer;
+  }
+  .card.is-active {
+    border-color: rgba(var(--accent-rgb), .75);
+    box-shadow: 0 0 16px rgba(var(--accent-rgb), .4);
+  }
+  .avatar {
+    position: relative; width: 44px; height: 44px; flex-shrink: 0; overflow: hidden; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--tint, #444); color: #fff; font-size: 15px; font-weight: 800;
+  }
+  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .card-text { flex: 1; min-width: 0; }
+  .card-text strong, .card-text small {
+    display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-text strong { font-size: 15px; }
+  .card-text small { margin-top: 2px; font-size: 12px; color: var(--fg-dim); }
+  .fav-btn {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent;
+    color: rgba(238, 241, 246, .4); display: flex; align-items: center; justify-content: center;
+  }
+  .fav-btn.is-on { color: var(--gold); }
+  .fav-btn.is-on svg { fill: var(--gold); }
+
+  /* ---------- Bottom player ---------- */
+  .player {
+    margin: 10px var(--safe-right) 0 0;
+    height: var(--player-h); padding: 0 16px 0 10px; border-radius: 32px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .player .avatar { width: 46px; height: 46px; border-radius: 23px; }
+  .round {
+    width: 48px; height: 48px; flex-shrink: 0; border: 0; border-radius: 24px; background: transparent;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .round.primary { background: #fff; color: #0b0d12; }
+
+  /* ---------- Country picker ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 6; overflow-y: auto;
+    background: rgba(9, 11, 18, .97); padding: 12px 16px 16px var(--safe-left);
+  }
+  .overlay-bar { display: flex; align-items: center; gap: 10px; margin: 0 var(--safe-right) 10px 0; }
+  .overlay-bar h3 { flex: 1; margin: 0; font-size: 18px; }
+  .country-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .country-item {
+    height: 52px; padding: 0 14px; border-radius: 14px; font-size: 14px; text-align: left;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .country-item em { font-style: normal; color: var(--fg-dim); font-size: 12px; }
+  .country-item.is-on { border-color: rgba(var(--accent-rgb), .75); }
+
+  /* ---------- Toast notice ---------- */
+  .notice {
+    position: fixed; left: 50%; bottom: 28px; z-index: 9;
+    transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+    max-width: 70vw; padding: 10px 18px; border-radius: 20px; font-size: 14px;
+    background: rgba(30, 33, 44, .96); border: 1px solid var(--panel-border);
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .notice.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <form class="finder" id="finderForm" role="search">
+    <label class="panel">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="finderInput" type="search" placeholder="Search stations or genre" aria-label="Search stations or genre" autocomplete="off">
+    </label>
+  </form>
+  <button class="pill panel" type="button" id="countryPicker" data-cmd="open-countries">…</button>
+</header>
+
+<!-- Now playing (top, no buttons) -->
+<div class="player panel" id="player" hidden>
+  <div class="avatar" id="playerAvatar"></div>
+  <div class="card-text"><strong id="playerName"></strong><small id="playerInfo"></small></div>
+</div>
+
+<main>
+  <section id="favBlock" hidden>
+    <h2 class="section-title">My favorites</h2>
+    <div class="grid-fav" id="favGrid"></div>
+  </section>
+
+  <!-- With saved favorites only those are shown; the rest is revealed with this button -->
+  <div class="toggle-row" id="toggleRow" hidden>
+    <button class="pill panel" type="button" id="toggleBrowse" data-cmd="toggle-browse"></button>
+  </div>
+
+  <section>
+    <h2 class="section-title" id="resultsTitle">Popular</h2>
+    <div class="grid-main" id="resultsGrid"><p class="placeholder">Loading stations…</p></div>
+  </section>
+</main>
+
+<!-- Country picker -->
+<div class="overlay" id="countryOverlay" hidden>
+  <div class="overlay-bar">
+    <h3>Country</h3>
+    <button class="pill panel" type="button" data-cmd="close-countries">Close</button>
+  </div>
+  <div class="country-grid" id="countryGrid"></div>
+</div>
+
+<div class="notice" id="notice" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================= Configuration ================= */
+  // Open station directory: https://www.radio-browser.info (https streams only)
+  const API_HOSTS = [
+    'https://de1.api.radio-browser.info',
+    'https://de2.api.radio-browser.info',
+    'https://fi1.api.radio-browser.info'
+  ];
+  const TINTS = [
+    ['#FF3B2F', '#C50101'], ['#8B5CF6', '#5B3FA8'], ['#3B9BFF', '#0050DC'],
+    ['#2BC48A', '#0B7A55'], ['#FFA23B', '#B35C00'], ['#E0457B', '#9D174D']
+  ];
+  const PRIORITY_COUNTRIES = ['US']; // US first, the rest sorted by number of stations
+  const DEAD_TTL = 24 * 3600 * 1000;
+  const KEYS = { country: 'lsRadioCountry', favs: 'lsRadioFavs', browse: 'lsRadioBrowse', last: 'lsRadioLast', dead: 'lsRadioDead' };
+
+  const ICON = {
+    star: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>',
+    play: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',
+    pause: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
+  };
+
+  /* ================= Utilities ================= */
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(key, fallback) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+      catch (_) { return fallback; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+    }
+  };
+  const escapeHtml = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const hashCode = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return h; };
+  const clip = (text, max = 40) => text.length > max ? text.slice(0, max - 2).trim() + '…' : text;
+
+  function notify(text) {
+    const el = $('notice');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(notify.t);
+    notify.t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  /* ================= State ================= */
+  const audio = new Audio();
+  audio.preload = 'none';
+  document.body.appendChild(audio); // needed so the car's media button can find it
+
+  const state = {
+    list: [],                                   // visible results
+    now: null,                                  // station currently playing
+    country: store.get(KEYS.country, null),
+    favs: store.get(KEYS.favs, []),
+    showAll: store.get(KEYS.browse, false),     // also show non-favorite stations
+    dead: store.get(KEYS.dead, {}),
+    countries: [],
+    streamStarted: false
+  };
+
+  /* ================= Network ================= */
+  async function apiGet(path) {
+    for (const host of API_HOSTS) {
+      try {
+        const res = await fetch(host + path, { signal: AbortSignal.timeout(8000) });
+        if (res.ok) return await res.json();
+      } catch (_) {}
+    }
+    throw new Error('offline');
+  }
+
+  /* ================= Station model ================= */
+  // "Suspicious" entries (duplicates with tracking tags, symbols in the name) go to the end of the list
+  function spamScore(raw) {
+    const name = (raw.name || '').trim();
+    const url = raw.url_resolved || raw.url || '';
+    return /[?&](ref|utm_\w+)=/i.test(url) || /^[#*\-~>|<]/.test(name) || /\|\||->|\s@\s/.test(name) ? 1 : 0;
+  }
+
+  function toStation(raw) {
+    return {
+      id: raw.stationuuid,
+      name: (raw.name || '').trim(),
+      url: raw.url_resolved || raw.url,
+      logo: raw.favicon || '',
+      tags: (raw.tags || '').split(',').filter(Boolean).slice(0, 3).join(' · '),
+      country: raw.countrycode || ''
+    };
+  }
+
+  const isFav = id => state.favs.some(f => f.id === id);
+  const isDead = id => state.dead[id] && Date.now() - state.dead[id] < DEAD_TTL;
+
+  function markDead(st) {
+    for (const id in state.dead) if (Date.now() - state.dead[id] >= DEAD_TTL) delete state.dead[id];
+    state.dead[st.id] = Date.now();
+    store.set(KEYS.dead, state.dead);
+    state.list = state.list.filter(s => s.id !== st.id);
+  }
+
+  // Stream URL without tracking parameters, used to detect duplicates
+  function streamKey(url) {
+    try {
+      const u = new URL(url);
+      [...u.searchParams.keys()]
+        .filter(k => /^(ref|utm_\w+|source|aw_\w+)$/i.test(k))
+        .forEach(k => u.searchParams.delete(k));
+      u.searchParams.sort();
+      return u.host + u.pathname.replace(/\/+$/, '') + (u.search || '');
+    } catch (_) { return ''; }
+  }
+
+  // Removes duplicates (same name or same stream) and stations marked as dead
+  function dedupe(stations) {
+    const seen = new Set();
+    const nameKey = s => s.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    return stations.filter(s => {
+      if (isDead(s.id)) return false;
+      const k1 = nameKey(s), k2 = streamKey(s.url);
+      if (seen.has(k1) || (k2 && seen.has(k2))) return false;
+      seen.add(k1);
+      if (k2) seen.add(k2);
+      return true;
+    });
+  }
+
+  /* ================= View ================= */
+  function avatarOf(st) {
+    const [a, b] = TINTS[Math.abs(hashCode(st.id || st.name)) % TINTS.length];
+    const initials = st.name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean)
+      .map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?';
+    const img = st.logo.startsWith('https://')
+      ? `<img src="${escapeHtml(st.logo)}" alt="" onerror="this.remove()">` : '';
+    return { tint: `linear-gradient(135deg,${a},${b})`, html: escapeHtml(initials) + img };
+  }
+
+  function cardHtml(st, origin) {
+    const av = avatarOf(st);
+    const active = state.now && state.now.id === st.id ? ' is-active' : '';
+    return `<div class="card panel${active}" role="button" data-station="${escapeHtml(st.id)}" data-origin="${origin}">
+      <div class="avatar" style="--tint:${av.tint}">${av.html}</div>
+      <div class="card-text"><strong>${escapeHtml(st.name)}</strong><small>${escapeHtml(st.tags || st.country)}</small></div>
+      <button class="fav-btn${isFav(st.id) ? ' is-on' : ''}" type="button" data-fav="${escapeHtml(st.id)}" data-origin="${origin}" aria-label="Favorite">${ICON.star}</button>
+    </div>`;
+  }
+
+  function render() {
+    const onlyFavs = state.favs.length > 0 && !state.showAll;
+    $('toggleRow').hidden = !state.favs.length;
+    $('toggleBrowse').textContent = onlyFavs ? 'Browse stations ▾' : 'Favorites only ▴';
+    $('favBlock').hidden = !state.favs.length;
+    $('favGrid').innerHTML = state.favs.map(f => cardHtml(f, 'fav')).join('');
+    $('resultsTitle').parentElement.hidden = onlyFavs;
+    $('resultsGrid').innerHTML = state.list.length
+      ? state.list.map(s => cardHtml(s, 'list')).join('')
+      : '<p class="placeholder">No stations found.</p>';
+    renderPlayer();
+  }
+
+  function renderPlayer() {
+    const bar = $('player');
+    bar.hidden = !state.now;
+    if (!state.now) return;
+    const av = avatarOf(state.now);
+    $('playerAvatar').style.setProperty('--tint', av.tint);
+    $('playerAvatar').innerHTML = av.html;
+    $('playerName').textContent = state.now.name;
+    const status = audio.paused ? 'Paused' : (audio.readyState < 3 ? 'Connecting…' : 'Live');
+    $('playerInfo').textContent = [status, state.now.country, state.now.tags].filter(Boolean).join(' · ');
+  }
+
+  /* ================= Data loading ================= */
+  const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+  const countryLabel = code => { try { return regionNames.of(code) || code; } catch (_) { return code; } };
+  const phoneCountry = () => {
+    try { return (window.LSHome && LSHome.country && LSHome.country()) || ''; } catch (_) { return ''; }
+  };
+
+  async function loadList(path) {
+    $('resultsGrid').innerHTML = '<p class="placeholder">Loading stations…</p>';
+    try {
+      const raw = await apiGet(path);
+      state.list = dedupe(raw.sort((a, b) => spamScore(a) - spamScore(b)).map(toStation));
+    } catch (_) {
+      state.list = [];
+      notify('No connection to the station list');
+    }
+    render();
+  }
+
+  async function showCountry(code) {
+    state.country = code;
+    store.set(KEYS.country, code);
+    const label = countryLabel(code);
+    $('countryPicker').textContent = label + ' ▾';
+    $('resultsTitle').textContent = 'Popular in ' + label;
+    $('finderInput').value = '';
+    await loadList('/json/stations/search?countrycode=' + encodeURIComponent(code) +
+      '&order=clickcount&reverse=true&hidebroken=true&is_https=true&limit=80');
+  }
+
+  async function runSearch(text) {
+    text = text.trim();
+    if (!text) return showCountry(state.country);
+    state.showAll = true;
+    $('resultsTitle').textContent = 'Results for “' + text + '”';
+    const q = encodeURIComponent(text);
+    const base = '&order=clickcount&reverse=true&hidebroken=true&is_https=true&limit=60';
+    const [byName, byTag] = await Promise.all([
+      apiGet('/json/stations/search?name=' + q + base).catch(() => []),
+      apiGet('/json/stations/search?tag=' + q + base).catch(() => [])
+    ]);
+    const ids = new Set();
+    const merged = byName.concat(byTag).filter(s => !ids.has(s.stationuuid) && ids.add(s.stationuuid));
+    merged.sort((a, b) =>
+      spamScore(a) - spamScore(b) ||
+      (b.countrycode === state.country) - (a.countrycode === state.country));
+    state.list = dedupe(merged.map(toStation));
+    render();
+  }
+
+  async function openCountries() {
+    $('countryOverlay').hidden = false;
+    if (!state.countries.length) {
+      $('countryGrid').innerHTML = '<p class="placeholder">Loading…</p>';
+      try {
+        const all = await apiGet('/json/countries?order=stationcount&reverse=true&hidebroken=true');
+        state.countries = all.filter(c => c.iso_3166_1 && c.stationcount >= 5);
+      } catch (_) { notify('No connection'); }
+    }
+    // AR first, then everything else by number of stations (most popular first)
+    const rank = c => { const i = PRIORITY_COUNTRIES.indexOf(c.iso_3166_1); return i < 0 ? 99 : i; };
+    const sorted = state.countries.slice().sort((a, b) => rank(a) - rank(b) || b.stationcount - a.stationcount);
+    $('countryGrid').innerHTML = sorted.map(c =>
+      `<button class="country-item panel${c.iso_3166_1 === state.country ? ' is-on' : ''}" type="button" data-country="${escapeHtml(c.iso_3166_1)}">
+        ${escapeHtml(countryLabel(c.iso_3166_1) || c.name)}<em>${c.stationcount}</em></button>`).join('');
+  }
+
+  /* ================= Playback ================= */
+  function reportToCar() {
+    if (!state.now) return;
+    if (window.LSDriveMedia) LSDriveMedia.onState(!audio.paused, state.now.name, state.now.tags || state.now.country, 0, 0);
+    // AAVOD bridge (car WebView only): play state for the fixed play/pause button and the media session metadata
+    try {
+      if (window.yta) {
+        yta.playing(!audio.paused);
+        yta.meta(state.now.name, state.now.tags || state.now.country || 'Radio', state.now.logo && state.now.logo.startsWith('https://') ? state.now.logo : '');
+      }
+    } catch (_) {}
+  }
+
+  function play(st) {
+    if (!st || !st.url) return;
+    state.now = st;
+    store.set(KEYS.last, st);
+    audio.src = st.url;
+    audio.play().catch(() => {});
+    document.title = st.name;
+    apiGet('/json/url/' + encodeURIComponent(st.id)).catch(() => {}); // registers the click for popularity
+    render();
+    reportToCar();
+  }
+
+  function togglePlay() {
+    if (!state.now) return play(state.favs[0] || state.list[0]);
+    if (audio.paused) {
+      audio.src = state.now.url; // live stream: reconnect to avoid playing a stale buffer
+      audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
+  }
+
+  function step(dir) {
+    const pool = state.favs.length && (!state.now || isFav(state.now.id)) ? state.favs : state.list;
+    if (!pool.length) return;
+    const idx = state.now ? pool.findIndex(s => s.id === state.now.id) : -1;
+    play(pool[(idx + dir + pool.length) % pool.length]);
+  }
+
+  ['playing', 'pause', 'waiting'].forEach(ev =>
+    audio.addEventListener(ev, () => { renderPlayer(); reportToCar(); }));
+  audio.addEventListener('playing', () => { state.streamStarted = true; });
+  audio.addEventListener('loadstart', () => { state.streamStarted = false; });
+  audio.addEventListener('error', () => {
+    if (!state.now || !audio.src) return;
+    const unsupported = audio.error && audio.error.code === 4 && !state.streamStarted;
+    if (unsupported && !isFav(state.now.id)) {
+      markDead(state.now);
+      notify(clip(state.now.name) + ' is not available. Removed from the list.');
+      render();
+    } else {
+      notify(clip(state.now.name) + ' is not available');
+      renderPlayer();
+    }
+    reportToCar();
+  });
+
+  /* ================= Favorites ================= */
+  function toggleFav(id, origin) {
+    if (isFav(id)) {
+      state.favs = state.favs.filter(f => f.id !== id);
+      notify('Removed from favorites');
+    } else {
+      const st = state.list.find(s => s.id === id) || (state.now && state.now.id === id ? state.now : null);
+      if (st) { state.favs.push(st); notify('Added to favorites'); }
+    }
+    store.set(KEYS.favs, state.favs);
+    if (origin === 'list') state.showAll = true; // keeps the list open (not persisted)
+    render();
+  }
+
+  /* ================= Events ================= */
+  const commands = {
+    'open-countries': openCountries,
+    'close-countries': () => { $('countryOverlay').hidden = true; },
+    'play-toggle': togglePlay,
+    'prev': () => step(-1),
+    'next': () => step(1),
+    'toggle-browse': () => {
+      state.showAll = !state.showAll;
+      store.set(KEYS.browse, state.showAll);
+      window.scrollTo({ top: 0 });
+      render();
+    }
+  };
+
+  document.addEventListener('click', e => {
+    const favBtn = e.target.closest('[data-fav]');
+    if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav, favBtn.dataset.origin); return; }
+
+    const card = e.target.closest('[data-station]');
+    if (card) {
+      const pool = card.dataset.origin === 'fav' ? state.favs : state.list;
+      play(pool.find(s => s.id === card.dataset.station));
+      return;
+    }
+
+    const pick = e.target.closest('[data-country]');
+    if (pick) {
+      $('countryOverlay').hidden = true;
+      state.showAll = true;
+      showCountry(pick.dataset.country);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+
+    const cmdEl = e.target.closest('[data-cmd]');
+    if (cmdEl && commands[cmdEl.dataset.cmd]) commands[cmdEl.dataset.cmd]();
+  });
+
+  $('finderForm').addEventListener('submit', e => {
+    e.preventDefault();
+    runSearch($('finderInput').value);
+  });
+
+  /* ================= Car app hooks ================= */
+  window.__lsMedia = cmd => {
+    if (cmd === 'play') { if (audio.paused) togglePlay(); }
+    else if (cmd === 'pause') audio.pause();
+    else if (cmd === 'toggle') togglePlay();
+    else if (cmd === 'next') step(1);
+    else if (cmd === 'prev') step(-1);
+  };
+  // Fixed back button: closes the country picker if open. Returns true if it did something (otherwise the app navigates back).
+  window.__lsBack = () => {
+    if (!$('countryOverlay').hidden) { $('countryOverlay').hidden = true; return true; }
+    return false;
+  };
+  window.__lsRadioSearch = text => {
+    $('finderInput').value = text;
+    window.scrollTo({ top: 0 });
+    runSearch(text);
+  };
+
+  /* ================= Startup ================= */
+  try {
+    if (window.LSHome) document.documentElement.dataset.theme = JSON.parse(LSHome.data()).theme || 'red';
+  } catch (_) {}
+
+  // Search only on the phone (the car has no keyboard)
+  let isPhone = false;
+  try {
+    isPhone = iptv.canAdd();
+    document.documentElement.classList.toggle('phone', isPhone);
+    document.body.classList.toggle('nosearch', !isPhone);
+  } catch (_) { document.body.classList.add('nosearch'); }
+
+  state.now = store.get(KEYS.last, null);
+  showCountry(state.country || phoneCountry() || 'AR');
+  // Car: resume the last station automatically (the car WebView allows playback without a tap). On the phone it needs a tap.
+  if (state.now && !isPhone) play(state.now);
+  else reportToCar();
+})();
+</script>
+</body>
+</html>
