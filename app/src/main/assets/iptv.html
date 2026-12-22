@@ -25,7 +25,10 @@
   #add { display: none; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   #add.on { display: flex; }
   #add input { flex: 1 1 200px; font: inherit; font-size: 18px; padding: 12px; border-radius: 12px; border: 1px solid var(--mut); background: var(--bg); color: var(--fg); }
-  body.picking #add { display: none; }
+  body.picking #add, body.picking #search { display: none; }
+  #search { display: none; margin-bottom: 12px; }
+  #search.on { display: block; }
+  #search input { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 12px; border-radius: 12px; border: 1px solid var(--mut); background: var(--bg); color: var(--fg); }
   body.vw #bl, body.vw #bc, body.vw #bg { display: none; }
   #player { position: fixed; inset: 0; background: var(--bg); overflow: auto; padding: 16px; box-sizing: border-box; display: none; }
   #player.on { display: block; }
@@ -45,6 +48,7 @@
 <body>
 <div class="bar"><button id="bv"></button><button id="bl"></button><button id="bc"></button><button id="bg"></button><span class="count" id="count"></span></div>
 <div id="add"><input id="an" placeholder="Name (optional)"><input id="au" placeholder="Stream URL (https://...m3u8)" inputmode="url"><button id="asave">Save</button></div>
+<div id="search"><input id="q" type="search" placeholder="Search channels (ignores filters)"></div>
 <div id="list"></div>
 <div id="msg"></div>
 <div id="sentinel"></div>
@@ -82,6 +86,7 @@ function defaults() {
 function showAdd() {
   document.body.classList.toggle('vw', !!f.view);
   $('add').classList.toggle('on', f.view === 'mine' && CAN);
+  $('search').classList.toggle('on', !f.view && CAN);
 }
 
 function reload() {
@@ -98,8 +103,9 @@ function reload() {
 function more() {
   if (busy || done) return;
   busy = true;
-  const flt = f.view ? ['', '', ''] : [f.lang, f.country, f.cat];
-  const part = J(iptv.list(f.view, flt[0], flt[1], flt[2], offset, CHUNK));
+  const q = f.view || !CAN ? '' : $('q').value.trim();
+  const flt = f.view || q ? ['', '', ''] : [f.lang, f.country, f.cat];
+  const part = J(iptv.list(f.view, flt[0], flt[1], flt[2], q, offset, CHUNK));
   busy = false;
   offset += part.length;
   if (part.length < CHUNK) done = true;
@@ -192,6 +198,9 @@ function iptvStep(d) {
   play(+r.dataset.i, r.dataset.n);
   return true;
 }
+
+let qTimer = 0;
+$('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(reload, 350); });
 
 $('asave').addEventListener('click', () => {
   const u = $('au').value.trim();

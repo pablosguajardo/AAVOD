@@ -41,7 +41,7 @@ internal class IptvBridge(private val ctx: Context) {
     }
 
     @JavascriptInterface
-    fun list(view: String, lang: String, country: String, cat: String, offset: Int, limit: Int): String {
+    fun list(view: String, lang: String, country: String, cat: String, q: String, offset: Int, limit: Int): String {
         if (view == "mine") return listMine(offset, limit)
         val d = open() ?: return "[]"
         val ctry = if (country == "und") "" else country
@@ -51,8 +51,14 @@ internal class IptvBridge(private val ctx: Context) {
         val sql = "SELECT id, name, country, logo, key FROM channel WHERE " +
             "(?1 = '' OR id IN (SELECT channel_id FROM channel_lang WHERE lang = ?1)) AND " +
             "(?2 = '*' OR country = ?2) AND " +
-            "(?3 = '' OR id IN (SELECT channel_id FROM channel_cat WHERE cat = ?3))$only ORDER BY id LIMIT ?4 OFFSET ?5"
-        val args = arrayOf(lang, if (country.isEmpty()) "*" else ctry, cat, limit.coerceIn(1, 200).toString(), offset.coerceAtLeast(0).toString())
+            "(?3 = '' OR id IN (SELECT channel_id FROM channel_cat WHERE cat = ?3)) AND " +
+            "(?6 = '' OR name LIKE ?6 ESCAPE '\\')$only ORDER BY id LIMIT ?4 OFFSET ?5"
+        val text = q.trim().take(60)
+        val pattern = if (text.isEmpty()) "" else "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        val args = arrayOf(
+            lang, if (country.isEmpty()) "*" else ctry, cat, limit.coerceIn(1, 200).toString(),
+            offset.coerceAtLeast(0).toString(), pattern,
+        )
         val out = JSONArray()
         d.rawQuery(sql, args).use {
             while (it.moveToNext()) {
