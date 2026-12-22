@@ -128,8 +128,10 @@ private fun shortStepJs(d: Int, other: String) =
         "const yp=document.getElementById('movie_player'),fn=yp&&yp['${if (d > 0) "nextVideo" else "previousVideo"}'];" +
         "let pl=null,pi=-1;try{pl=yp&&yp.getPlaylist&&yp.getPlaylist();pi=yp&&yp.getPlaylistIndex?yp.getPlaylistIndex():-1}catch(e){}" +
         "const inList=/[?&]list=/.test(location.search)&&(!Array.isArray(pl)||pl.length===0||(${if (d > 0) "pi<pl.length-1" else "pi>0"}));" +
-        "if(typeof fn==='function'&&inList){console.log('AAVOD yt playerapi ${if (d > 0) "nextVideo" else "previousVideo"} pi='+pi+' len='+(Array.isArray(pl)?pl.length:'-')+' before='+location.search.slice(0,60));fn.call(yp);" +
-        "setTimeout(()=>console.log('AAVOD yt after='+location.pathname+location.search.slice(0,60)),1500);return}" +
+        "const nb=document.querySelector('${if (d > 0) ".ytp-next-button" else ".ytp-prev-button"}');" +
+        "const nbOk=!!nb&&nb.getAttribute('aria-disabled')!=='true'&&${if (d > 0) "/list=/.test(nb.href||'')" else "!/volver|replay|again/i.test(nb.getAttribute('aria-label')||'')"};" +
+        "console.log('AAVOD yt btn found='+!!nb+' ok='+nbOk+' href='+((nb&&nb.href)||'').slice(0,80)+' label='+((nb&&nb.getAttribute('aria-label'))||'').slice(0,30)+' before='+location.search.slice(0,60));" +
+        "if(nbOk){nb.click();setTimeout(()=>console.log('AAVOD yt after='+location.pathname+location.search.slice(0,60)),1500);return}" +
         "console.log('AAVOD yt nolist d=$d player='+!!yp+' fn='+typeof fn+' pi='+pi+' len='+(Array.isArray(pl)?pl.length:'-')+' search='+location.search.slice(0,40))}" +
         "if(/(^|\\.)pluto\\.tv\$/.test(location.hostname)){" +
         "const rows=[...document.querySelectorAll('[class*=epg_epgRow][data-index]')].map(r=>({r,k:+r.dataset.index})).sort((a,b)=>a.k-b.k);" +

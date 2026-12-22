@@ -220,8 +220,8 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     private val wheelTick = Runnable { wheel.tick() }
     private val wheel: WheelKeys = WheelKeys({ ui.postDelayed(wheelTick, it) }, { ui.removeCallbacks(wheelTick) }) {
         when (it) {
-            Wheel.NEXT -> { android.util.Log.d("AAVODwheel", "NEXT webView=${webView != null} url=${pageUrl.take(60)}"); js(JS_NEXT) }
-            Wheel.PREVIOUS -> { android.util.Log.d("AAVODwheel", "PREVIOUS webView=${webView != null} url=${pageUrl.take(60)}"); js(previousJs(hasPrevious)) }
+            Wheel.NEXT -> { android.util.Log.d("AAVODwheel", "NEXT webView=${webView != null} url=${pageUrl.take(60)}"); stepNext() }
+            Wheel.PREVIOUS -> { android.util.Log.d("AAVODwheel", "PREVIOUS webView=${webView != null} url=${pageUrl.take(60)}"); stepPrevious() }
             Wheel.FORWARD -> js(jsSeekBy(10))
             Wheel.BACK -> js(jsSeekBy(-10))
         }
@@ -238,8 +238,8 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
             }
             override fun onPlay() { if (!openHomeTile()) js(JS_PLAY) }
             override fun onPause() { if (!openHomeTile()) js(JS_PAUSE) }
-            override fun onSkipToNext() { android.util.Log.d("AAVODwheel", "onSkipToNext"); js(JS_NEXT) }
-            override fun onSkipToPrevious() { android.util.Log.d("AAVODwheel", "onSkipToPrevious"); js(previousJs(hasPrevious)) }
+            override fun onSkipToNext() { android.util.Log.d("AAVODwheel", "onSkipToNext"); stepNext() }
+            override fun onSkipToPrevious() { android.util.Log.d("AAVODwheel", "onSkipToPrevious"); stepPrevious() }
             override fun onSeekTo(pos: Long) { js(jsSeekTo(pos / 1000.0)) }
             override fun onCustomAction(action: String, extras: Bundle?) {
                 when (action) {
@@ -303,6 +303,19 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     }
 
     private fun js(code: String) { webView?.evaluateJavascript(code, null) }
+
+    // Siguiente/anterior del volante. En YouTube (vista movil, sin botones de lista) "siguiente" no hace nada y "anterior" hace
+    // lo mismo que el boton fijo de atras de la pantalla. En los demas sitios se mantiene el comportamiento de siempre.
+    private fun stepNext() {
+        if (isYoutubeUrl(pageUrl)) return
+        js(JS_NEXT)
+    }
+
+    private fun stepPrevious() {
+        if (!isYoutubeUrl(pageUrl)) return js(previousJs(hasPrevious))
+        stopEnd()
+        exitFullscreen?.onCustomViewHidden() ?: webView?.goBack()
+    }
 
     // En la home de la app, "play" del volante abre el mosaico marcado con siguiente/anterior. Devuelve true si estamos en la home.
     private fun openHomeTile(): Boolean {
