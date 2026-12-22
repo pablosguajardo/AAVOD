@@ -22,6 +22,14 @@ class PrevNextTest {
         assertEquals(listOf("settings"), mapStrip(onHome = true))
         assertEquals(emptyList<String>(), mapStrip(onHome = false))
     }
+
+    @Test
+    fun `RB-01 redbull urls are detected and others are not`() {
+        assertTrue(isRedbullUrl("https://www.redbull.tv/es_ES/epg"))
+        assertTrue(isRedbullUrl("https://redbull.com/x"))
+        assertFalse(isRedbullUrl("https://www.youtube.com/watch?v=1"))
+        assertFalse(isRedbullUrl("https://notredbull.tv/"))
+    }
 }
 
 class GesturesListTest {

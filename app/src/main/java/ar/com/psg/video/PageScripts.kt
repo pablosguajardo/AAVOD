@@ -2,6 +2,8 @@ package ar.com.psg.video
 
 private const val MAIN_VIDEO_JS =
     "(()=>{const a=[...document.querySelectorAll('video')];" +
+        "if(/(^|\\.)redbull\\.(tv|com)\$/.test(location.hostname)){const w=r=>{for(const e of r.querySelectorAll('*')){" +
+        "if(e.shadowRoot){a.push(...e.shadowRoot.querySelectorAll('video'));w(e.shadowRoot)}}};w(document)}" +
         "const vis=v=>{const r=v.getBoundingClientRect();" +
         "return Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0))};" +
         "const best=a.map(v=>({v,k:vis(v)})).sort((x,y)=>y.k-x.k)[0];" +
@@ -38,13 +40,23 @@ internal const val PAGE_JS =
         "if(v&&v.__ys!==v.currentSrc){v.__ys=v.currentSrc;v.__yu=0;v.__fl=0}" +
         "const fb=/(^|\\.)facebook\\.com\$/.test(location.hostname);" +
         "if(fb&&on&&!v.__fl){v.__fl=1;console.log('AAVOD fb state muted='+v.muted+' vol='+v.volume+' src='+(v.currentSrc||'').slice(0,30))}" +
+        "const rb=/(^|\\.)redbull\\.(tv|com)\$/.test(location.hostname);" +
+        "if(rb&&on&&!v.__fl){v.__fl=1;console.log('AAVOD rb state muted='+v.muted+' vol='+v.volume+' iframes='+document.querySelectorAll('iframe').length+' url='+location.pathname.slice(0,40))}" +
+        "if(rb&&!window.__rbc){window.__rbc=1;document.addEventListener('click',e=>{const t=e.target;" +
+        "console.log('AAVOD rb click '+(t&&t.tagName)+' sr='+!!(t&&t.shadowRoot)+' path='+JSON.stringify(e.composedPath().slice(0,5).map(n=>(n.tagName||'')+'.'+((n.className)+'').slice(0,30)))+' trusted='+e.isTrusted+' fs='+!!document.fullscreenElement);" +
+        "if(!document.fullscreenElement&&e.composedPath().some(n=>/FULLSCREEN/i.test(n.tagName||''))){setTimeout(()=>{if(document.fullscreenElement)return;" +
+        "const f=t.requestFullscreen||t.webkitRequestFullscreen;console.log('AAVOD rb fs fallback has='+!!f);" +
+        "if(f){try{const r=f.call(t);if(r&&r.then)r.then(()=>console.log('AAVOD rb fs ok'),x=>console.log('AAVOD rb fs fail '+x))}" +
+        "catch(x){console.log('AAVOD rb fs throw '+x)}}},400)}" +
+        "},true)}" +
         "if(on&&/(^|\\.)tiktok\\.com\$/.test(location.hostname)){" +
         "if(!v.__tl){v.__tl=1;v.addEventListener('volumechange',()=>{if(v.muted||v.volume===0){v.muted=false;v.volume=1}})}" +
         "if(v.muted||v.volume===0){v.muted=false;v.volume=1}}" +
-        "if(on&&(v.muted||v.volume===0)&&!v.__yu&&/(^|\\.)(pluto\\.tv|instagram\\.com|facebook\\.com|youtube\\.com)\$/.test(location.hostname)){" +
+        "if(on&&(v.muted||v.volume===0)&&!v.__yu&&/(^|\\.)(pluto\\.tv|instagram\\.com|facebook\\.com|youtube\\.com|redbull\\.tv|redbull\\.com)\$/.test(location.hostname)){" +
         "v.__yu=1;v.muted=false;v.volume=1;" +
         "if(yt){const yp=document.getElementById('movie_player');if(yp&&yp.unMute)yp.unMute()}" +
-        "if(fb)setTimeout(()=>console.log('AAVOD fb after muted='+v.muted+' vol='+v.volume),1500)}" +
+        "if(fb)setTimeout(()=>console.log('AAVOD fb after muted='+v.muted+' vol='+v.volume),1500);" +
+        "if(rb)setTimeout(()=>console.log('AAVOD rb after muted='+v.muted+' vol='+v.volume),1500)}" +
         "if(/(^|\\.)tiktok\\.com\$/.test(location.hostname)){const c=[...document.querySelectorAll('[class*=captcha i],[id*=captcha i]')]" +
         ".find(e=>e.getBoundingClientRect().width>100&&e.getBoundingClientRect().height>60);yta.captcha(!!c)}" +
         "if(on!==pl){pl=on;yta.playing(on)}" +
@@ -95,15 +107,29 @@ internal const val JS_CAPTCHA =
         "const h=cand.find(e=>/drag-icon|slider-?(btn|button|handle)|knob|thumb/i.test(e.className+''))||cand[0];" +
         "console.log('AAVOD captcha cands='+JSON.stringify(cand.slice(0,6).map(e=>e.tagName+'.'+(e.className+'').slice(0,40)))+' pick='+!!h);" +
         "if(!h)return null;const q=h.getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2]})()"
+// Home de la app (home.html): siguiente/anterior marcan el mosaico siguiente/anterior (con vuelta al inicio/final) y "play" abre el marcado.
+private const val HOME_TILES_JS = "[...document.querySelectorAll('a.tile')].filter(e=>e.offsetParent!==null)"
+internal const val JS_HOME_OPEN =
+    "(()=>{if(!location.pathname.endsWith('/assets/home.html'))return false;" +
+        "const t=$HOME_TILES_JS;const s=t.find(e=>e.classList.contains('sel'));" +
+        "console.log('AAVOD home open tiles='+t.length+' sel='+(s?s.href:'none'));" +
+        "if(s){s.click();return true}if(t[0]){t[0].classList.add('sel');t[0].scrollIntoView({block:'nearest'})}return true})()"
+
 private fun shortStepJs(d: Int, other: String) =
-    "(()=>{if(/(^|\\.)youtube\\.com\$/.test(location.hostname)){" +
+    "(()=>{if(location.pathname.endsWith('/assets/home.html')){" +
+        "const t=$HOME_TILES_JS;" +
+        "if(t.length){let i=t.findIndex(e=>e.classList.contains('sel'));t.forEach(e=>e.classList.remove('sel'));" +
+        "i=i<0?(($d)>0?0:t.length-1):(i+($d)+t.length)%t.length;t[i].classList.add('sel');t[i].scrollIntoView({block:'nearest'});" +
+        "console.log('AAVOD home sel '+i+' '+t[i].href)}return}" +
+        "if(/(^|\\.)youtube\\.com\$/.test(location.hostname)){" +
         "const h=window.__ytaMS&&window.__ytaMS['${if (d > 0) "nexttrack" else "previoustrack"}'];" +
         "if(typeof h==='function'){console.log('AAVOD yt mediasession ${if (d > 0) "next" else "prev"}');" +
         "h({action:'${if (d > 0) "nexttrack" else "previoustrack"}'});return}" +
         "const yp=document.getElementById('movie_player'),fn=yp&&yp['${if (d > 0) "nextVideo" else "previousVideo"}'];" +
         "let pl=null,pi=-1;try{pl=yp&&yp.getPlaylist&&yp.getPlaylist();pi=yp&&yp.getPlaylistIndex?yp.getPlaylistIndex():-1}catch(e){}" +
         "const inList=/[?&]list=/.test(location.search)&&(!Array.isArray(pl)||pl.length===0||(${if (d > 0) "pi<pl.length-1" else "pi>0"}));" +
-        "if(typeof fn==='function'&&inList){console.log('AAVOD yt playerapi ${if (d > 0) "nextVideo" else "previousVideo"} pi='+pi+' len='+(Array.isArray(pl)?pl.length:'-'));fn.call(yp);return}" +
+        "if(typeof fn==='function'&&inList){console.log('AAVOD yt playerapi ${if (d > 0) "nextVideo" else "previousVideo"} pi='+pi+' len='+(Array.isArray(pl)?pl.length:'-')+' before='+location.search.slice(0,60));fn.call(yp);" +
+        "setTimeout(()=>console.log('AAVOD yt after='+location.pathname+location.search.slice(0,60)),1500);return}" +
         "console.log('AAVOD yt nolist d=$d player='+!!yp+' fn='+typeof fn+' pi='+pi+' len='+(Array.isArray(pl)?pl.length:'-')+' search='+location.search.slice(0,40))}" +
         "if(/(^|\\.)pluto\\.tv\$/.test(location.hostname)){" +
         "const rows=[...document.querySelectorAll('[class*=epg_epgRow][data-index]')].map(r=>({r,k:+r.dataset.index})).sort((a,b)=>a.k-b.k);" +
@@ -138,11 +164,18 @@ private fun shortStepJs(d: Int, other: String) =
 internal val JS_RESTART = shortStepJs(
     -1,
     "(()=>{if(/(pluto\\.tv|twitch\\.tv|tiktok\\.com|instagram\\.com|facebook\\.com)\$/.test(location.hostname)){" +
-        "(v=>v&&(v.currentTime=0))($MAIN_VIDEO_JS)}else{history.back()}})()",
+        "(v=>v&&(v.currentTime=0))($MAIN_VIDEO_JS)}" +
+        "else if(/(^|\\.)youtube\\.com\$/.test(location.hostname)&&history.length<=1){location.assign('https://m.youtube.com/')}" +
+        "else{history.back()}})()",
 )
 internal fun jsSeekBy(seconds: Int) =
     "(v=>v&&(v.currentTime=Math.max(0,Math.min(v.duration||1e9,v.currentTime+($seconds)))))(${MAIN_VIDEO_JS})"
-internal fun jsSeekTo(seconds: Double) = "(v=>v&&(v.currentTime=$seconds))(${MAIN_VIDEO_JS})"
+internal fun jsSeekTo(seconds: Double) =
+    "(v=>{if(!v)return;if(!/(^|\\.)redbull\\.(tv|com)\$/.test(location.hostname)){v.currentTime=$seconds;return}" +
+        "const o=[];let n=v;while(n&&o.length<6){n=n.getRootNode&&n.getRootNode().host;if(n)o.push(n)}" +
+        "console.log('AAVOD rb seek skipped to=$seconds hosts='+JSON.stringify(o.map(h=>h.tagName)));" +
+        "const h=o[0];if(h){const ks=[];for(const k in h){if(typeof h[k]==='function'&&/seek|time|position|scrub/i.test(k))ks.push(k)}" +
+        "console.log('AAVOD rb host methods='+JSON.stringify(ks.slice(0,20))+' props='+JSON.stringify(Object.keys(h).filter(k=>/time|position|seek/i.test(k)).slice(0,20)))}})(${MAIN_VIDEO_JS})"
 // Pide pantalla completa sobre el contenedor del video (genérico: no depende de botones de YouTube). Debe ejecutarse justo
 // después de un toque real (gesto del usuario). Si el toque pausó el video, lo reanuda. Deja trazas "AAVOD fs ...".
 internal val JS_FULLSCREEN =
@@ -161,9 +194,18 @@ internal const val JS_GEOMETRY =
         "const vis=e=>{const q=e.getBoundingClientRect(),s=getComputedStyle(e);" +
         "return s.visibility==='visible'&&s.display!=='none'&&q.width>120&&q.height>0&&q.height<80&&q.width>q.height*6&&q.bottom>0&&q.top<innerHeight};" +
         "const yb=document.querySelector('.ytPlayerProgressBarDragContainer');" +
-        "const cand=[...document.querySelectorAll('input[type=range],[role=slider],progress,[class*=\"progress\" i],[class*=\"seek\" i],[class*=\"scrub\" i]')]" +
+        "const sh=[];if(/(^|\\.)redbull\\.(tv|com)\$/.test(location.hostname)){const w=r=>{for(const e of r.querySelectorAll('*')){" +
+        "if(e.shadowRoot){sh.push(...e.shadowRoot.querySelectorAll('input[type=range],[role=slider],progress,[class*=\"progress\" i],[class*=\"seek\" i],[class*=\"scrub\" i],[class*=\"slider\" i]'));w(e.shadowRoot)}}};w(document);" +
+        "console.log('AAVOD rb bar cands='+JSON.stringify(sh.slice(0,8).map(e=>{const q=e.getBoundingClientRect();return e.tagName+'.'+(e.className+'').slice(0,30)+':'+Math.round(q.width)+'x'+Math.round(q.height)})))}" +
+        "const cand=[...document.querySelectorAll('input[type=range],[role=slider],progress,[class*=\"progress\" i],[class*=\"seek\" i],[class*=\"scrub\" i]'),...sh]" +
         ".filter(vis).sort((x,y)=>y.getBoundingClientRect().width-x.getBoundingClientRect().width)[0];" +
+        "const rbBar=(()=>{if(!/(^|\\.)redbull\\.(tv|com)\$/.test(location.hostname))return null;" +
+        "const f=(r,s)=>{const x=r.querySelector(s);if(x)return x;for(const e of r.querySelectorAll('*')){if(e.shadowRoot){const y=f(e.shadowRoot,s);if(y)return y}}return null};" +
+        "const sb=f(document,'[data-rbup-seek-bar]'),kn=f(document,'.seek-bar-handle__knob');if(!sb)return null;" +
+        "const a=sb.getBoundingClientRect(),k=kn&&kn.getBoundingClientRect();" +
+        "console.log('AAVOD rb seekbar '+Math.round(a.left)+','+Math.round(a.top)+' '+Math.round(a.width)+'x'+Math.round(a.height)+' knob='+(k?Math.round(k.left)+','+Math.round(k.top)+' '+Math.round(k.width)+'x'+Math.round(k.height):'-'));" +
+        "if(a.width<100)return null;const cy=k&&k.width>0?k.top+k.height/2:a.top+a.height/2;return[a.left,cy-12,a.right,cy+12]})();" +
         "const bar=yb&&vis(yb)?yb:cand;" +
-        "return{p:[b.left,b.top,b.right,b.bottom],b:bar?r(bar):null,d:isFinite(v.duration)?v.duration:0,t:v.currentTime}})()"
+        "return{p:[b.left,b.top,b.right,b.bottom],b:rbBar||(bar?r(bar):null),d:isFinite(v.duration)?v.duration:0,t:v.currentTime}})()"
 internal const val JS_ROWS =
     "(()=>{const s=document.scrollingElement;return{p:location.pathname,y:scrollY,m:s.scrollHeight-innerHeight,r:[]}})()"

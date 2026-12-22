@@ -48,6 +48,11 @@ class SettingsScreen(ctx: CarContext, private val onGo: (String) -> Unit, privat
             .setOnClickListener { screenManager.push(GesturesScreen(carContext)) }.build())
         list.addItem(Row.Builder().setTitle(carContext.getString(R.string.more_on_phone)).setImage(icon(R.drawable.ic_smartphone))
             .setOnClickListener { CarToast.makeText(carContext, R.string.more_on_phone_how, CarToast.LENGTH_LONG).show() }.build())
+        if (developerMode(carContext)) {
+            val version = runCatching { carContext.packageManager.getPackageInfo(carContext.packageName, 0).versionName }.getOrNull().orEmpty()
+            list.addItem(Row.Builder().setTitle(carContext.getString(R.string.dev_version_title)).addText(version)
+                .addText("${carContext.getString(R.string.dev_package_title)}: ${carContext.packageName}").build())
+        }
         return ListTemplate.Builder()
             .setTitle(carContext.getString(R.string.settings))
             .setHeaderAction(Action.BACK)

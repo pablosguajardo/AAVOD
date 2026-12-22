@@ -20,6 +20,15 @@ class MediaSessionStepTest {
     }
 
     @Test
+    fun `HOME-01 on the app home next and previous move the selected tile and play opens it`() {
+        assertTrue(JS_NEXT.contains("assets/home.html"))
+        assertTrue(JS_NEXT.contains("classList.add('sel')"))
+        assertTrue(JS_RESTART.contains("assets/home.html"))
+        assertTrue(JS_HOME_OPEN.contains("assets/home.html"))
+        assertTrue(JS_HOME_OPEN.contains("s.click()"))
+    }
+
+    @Test
     fun `FS-01 fullscreen script requests fullscreen on the player container and resumes the video`() {
         assertTrue(JS_FULLSCREEN.contains("requestFullscreen"))
         assertTrue(JS_FULLSCREEN.contains("webkitRequestFullscreen"))

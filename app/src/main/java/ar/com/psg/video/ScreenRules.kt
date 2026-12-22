@@ -38,6 +38,10 @@ internal fun parseCaptchaPoint(json: String?, density: Float, left: Int, top: In
     return listOf(parts[0] * density + left, parts[1] * density + top)
 }
 
+// Red Bull TV: su barra de progreso no responde a toques simulados, asi que alli se salta con currentTime (ver PlayerScreen).
+internal fun isRedbullUrl(url: String) =
+    runCatching { java.net.URI(url).host.orEmpty().let { it == "redbull.tv" || it.endsWith(".redbull.tv") || it == "redbull.com" || it.endsWith(".redbull.com") } }.getOrDefault(false)
+
 internal fun isYoutubeUrl(url: String) =
     runCatching { java.net.URI(url).host.orEmpty().let { it == "youtube.com" || it.endsWith(".youtube.com") } }.getOrDefault(false)
 

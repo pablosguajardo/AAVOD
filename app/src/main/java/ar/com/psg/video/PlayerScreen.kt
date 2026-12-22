@@ -236,8 +236,8 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                 val long = k.flags and android.view.KeyEvent.FLAG_LONG_PRESS != 0
                 return wheel.key(down, k.keyCode, k.repeatCount, long) || super.onMediaButtonEvent(i)
             }
-            override fun onPlay() { js(JS_PLAY) }
-            override fun onPause() { js(JS_PAUSE) }
+            override fun onPlay() { if (!openHomeTile()) js(JS_PLAY) }
+            override fun onPause() { if (!openHomeTile()) js(JS_PAUSE) }
             override fun onSkipToNext() { android.util.Log.d("AAVODwheel", "onSkipToNext"); js(JS_NEXT) }
             override fun onSkipToPrevious() { android.util.Log.d("AAVODwheel", "onSkipToPrevious"); js(previousJs(hasPrevious)) }
             override fun onSeekTo(pos: Long) { js(jsSeekTo(pos / 1000.0)) }
@@ -303,6 +303,14 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     }
 
     private fun js(code: String) { webView?.evaluateJavascript(code, null) }
+
+    // En la home de la app, "play" del volante abre el mosaico marcado con siguiente/anterior. Devuelve true si estamos en la home.
+    private fun openHomeTile(): Boolean {
+        if (!pageUrl.startsWith(HOME_URL)) return false
+        android.util.Log.d("AAVODwheel", "PLAY en la home")
+        js(JS_HOME_OPEN)
+        return true
+    }
 
     // Restaura la pantalla completa: un toque real (gesto de usuario) en el centro y enseguida requestFullscreen() sobre el video.
     private fun enterFullscreen() {
@@ -466,6 +474,24 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
             .build()
     }
 
+    // Crea el boton de una barra de Android Auto a partir de su clave ("back", "home", "toggle" o "settings").
+    private fun stripAction(key: String): Action = when (key) {
+        "back" -> Action.Builder().setIcon(icon(R.drawable.ic_arrow_back)).setOnClickListener {
+            stopEnd()
+            exitFullscreen?.onCustomViewHidden() ?: webView?.goBack()
+        }.build()
+        "home" -> Action.Builder().setIcon(icon(R.drawable.ic_home)).setOnClickListener {
+            stopEnd()
+            pageUrl = HOME_URL
+            load(pageUrl)
+        }.build()
+        "toggle" -> Action.Builder()
+            .setIcon(icon(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow))
+            .setOnClickListener { js(JS_TOGGLE) }
+            .build()
+        else -> mapAction(key)
+    }
+
     private var pin = false
 
     private fun ActionStrip.Builder.add(a: Action) =
@@ -481,31 +507,16 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         }
         val pinned = stripsPinned(onWatch, playing, carContext.carAppApiLevel)
         if (pinned != pin) { pin = pinned; fitToArea() }
+        toggleShown = playing || onWatch
+        stripWatch = onWatch
+        val actionKeys = listOfNotNull("back", "home", "toggle".takeIf { toggleShown })
+        val mapKeys = mapStrip(pageUrl.startsWith(HOME_URL))
         return NavigationTemplate.Builder()
-        .setActionStrip(
-            ActionStrip.Builder()
-                .add(Action.Builder().setIcon(icon(R.drawable.ic_arrow_back)).setOnClickListener {
-                    stopEnd()
-                    exitFullscreen?.onCustomViewHidden() ?: webView?.goBack()
-                }.build())
-                .add(Action.Builder().setIcon(icon(R.drawable.ic_home)).setOnClickListener {
-                    stopEnd()
-                    pageUrl = HOME_URL
-                    load(pageUrl)
-                }.build())
-                .apply {
-                    toggleShown = playing || onWatch
-                    if (toggleShown)
-                        add(Action.Builder().setIcon(icon(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow)).setOnClickListener { js(JS_TOGGLE) }.build())
-                }
-                .build()
-        )
-        .apply {
-            stripWatch = onWatch
-            val keys = mapStrip(pageUrl.startsWith(HOME_URL))
-            if (keys.isNotEmpty()) setMapActionStrip(ActionStrip.Builder().apply { for (key in keys) add(mapAction(key)) }.build())
-        }
-        .build()
+            .setActionStrip(ActionStrip.Builder().apply { for (key in actionKeys) add(stripAction(key)) }.build())
+            .apply {
+                if (mapKeys.isNotEmpty()) setMapActionStrip(ActionStrip.Builder().apply { for (key in mapKeys) add(stripAction(key)) }.build())
+            }
+            .build()
     }
 
     override fun onSurfaceAvailable(container: SurfaceContainer) {

@@ -91,6 +91,13 @@ class SettingsActivity : Activity() {
 
             // Modo desarrollador (Settings.kt: developerMode). DEV_TAPS toques seguidos sobre "Version" lo ACTIVAN; una vez activo
             // aparece un switch para desactivarlo (al apagarlo el switch desaparece). La clave "developerMode" es la misma que lee developerMode().
+            // Nombre de paquete (para ver si la app fue renombrada): solo con modo desarrollador, justo debajo de "Version".
+            val pkgPref = android.preference.Preference(ctx).apply {
+                key = "package"
+                setTitle(R.string.dev_package_title)
+                summary = ctx.packageName
+                isSelectable = false
+            }
             val devSwitch = android.preference.SwitchPreference(ctx).apply {
                 key = "developerMode"
                 setTitle(R.string.dev_mode_title)
@@ -101,7 +108,10 @@ class SettingsActivity : Activity() {
                     if (on == false) {
                         android.widget.Toast.makeText(ctx, R.string.dev_disabled_toast, android.widget.Toast.LENGTH_SHORT).show()
                         // El valor se guarda al volver true; el switch se quita despues de eso.
-                        android.os.Handler(android.os.Looper.getMainLooper()).post { screen.removePreference(this) }
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            screen.removePreference(pkgPref)
+                            screen.removePreference(this)
+                        }
                     }
                     true
                 }
@@ -120,6 +130,7 @@ class SettingsActivity : Activity() {
                         devTaps = 0
                         setDeveloperMode(ctx, true)
                         devSwitch.isChecked = true
+                        screen.addPreference(pkgPref)
                         screen.addPreference(devSwitch)
                         android.widget.Toast.makeText(ctx, R.string.dev_enabled_toast, android.widget.Toast.LENGTH_SHORT).show()
                     } else if (devTaps >= 3) {
@@ -129,7 +140,10 @@ class SettingsActivity : Activity() {
                 }
                 screen.addPreference(this)
             }
-            if (developerMode(ctx)) screen.addPreference(devSwitch)
+            if (developerMode(ctx)) {
+                screen.addPreference(pkgPref)
+                screen.addPreference(devSwitch)
+            }
         }
 
         override fun onResume() {

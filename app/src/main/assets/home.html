@@ -19,6 +19,8 @@
     color: var(--fg); text-decoration: none; -webkit-tap-highlight-color: transparent;
   }
   a.tile:active { background: var(--tile-active); }
+  /* Mosaico marcado con los botones siguiente/anterior del volante (Android Auto); "play" lo abre. */
+  a.tile.sel { outline: 5px solid #2196f3; outline-offset: 2px; background: var(--tile-active); }
   a.tile img { width: 64px; height: 64px; border-radius: 12px; margin-bottom: 10px; }
   a.tile span.name { font-size: 18px; font-weight: bold; text-align: center; }
   .badge { position: absolute; top: 8px; right: 8px; font-size: 12px; font-weight: bold; line-height: 1; }
@@ -35,7 +37,7 @@
 <body>
 <div class="grid">
   <a class="tile" href="https://www.youtube.com/"><span class="badge ok">&#10003;</span><img src="icons/youtube.png" alt=""><span class="name">YouTube</span></a>
-  <a class="tile" href="https://www.netflix.com/"><span class="badge beta">ERROR</span><img src="icons/netflix.png" alt=""><span class="name">Netflix</span></a>
+  <a class="tile" href="https://www.netflix.com/"><span class="badge beta">DRM ERROR</span><img src="icons/netflix.png" alt=""><span class="name">Netflix</span></a>
   <a class="tile" href="https://www.disneyplus.com/"><span class="badge ok">&#10003;</span><img src="icons/disney.png" alt=""><span class="name">Disney+</span></a>
   <a class="tile" href="https://www.primevideo.com/"><span class="badge beta">BETA</span><img src="icons/prime.png" alt=""><span class="name">Prime Video</span></a>
   <a class="tile" href="https://www.hbomax.com/"><span class="badge beta">BETA</span><img src="icons/hbomax.png" alt=""><span class="name">HBO Max</span></a>
@@ -48,6 +50,7 @@
   <a class="tile" href="https://www.twitch.tv/"><span class="badge ok">&#10003;</span><img src="icons/twitch.svg" alt=""><span class="name">Twitch</span></a>
   <a class="tile" href="https://tv.apple.com/"><span class="badge beta">BETA</span><img src="icons/appletv.svg" alt=""><span class="name">Apple TV+</span></a>
   <a class="tile" href="https://web.flow.com.ar/"><span class="badge ok">&#10003;</span><img src="icons/flow.svg" alt=""><span class="name">Flow</span></a>
+  <a class="tile" href="https://www.redbull.tv/epg"><span class="badge ok">&#10003;</span><img src="icons/redbull.svg" alt=""><span class="name">Red Bull TV</span></a>
   <a class="tile dev-only" href="https://shaka-player-demo.appspot.com/support.html"><span class="badge beta">Dev</span><img src="icons/web.svg" alt=""><span class="name">DRM Test</span></a>
   <a class="tile dev-only" href="https://shaka-player-demo.appspot.com/demo/"><span class="badge beta">Dev</span><img src="icons/web.svg" alt=""><span class="name">Shaka Player</span></a>
   <a class="tile dev-only" href="drm_diag.html"><span class="badge beta">Dev</span><img src="icons/web.svg" alt=""><span class="name">DRM Diag</span></a>
