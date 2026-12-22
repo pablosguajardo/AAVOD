@@ -1,0 +1,9 @@
+{
+  "db": "out/channels.db",
+  "raw_dir": "raw",
+  "min_keep_ratio": 0.5,
+  "sources": [
+    {"id": "iptv-org", "type": "iptvorg", "base": "https://iptv-org.github.io/api/"},
+    {"id": "free-tv", "type": "m3u", "url": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8", "skip_group_prefixes": ["VOD"]}
+  ]
+}

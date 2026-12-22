@@ -8,6 +8,8 @@ local.properties
 .specs
 .kotlin
 app/release
+extras/iptv/raw/
+extras/iptv/out/
 log_out.txt
 log_out2.txt
 build_out12.txt
