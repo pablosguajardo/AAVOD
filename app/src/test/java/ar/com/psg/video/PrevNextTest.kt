@@ -24,6 +24,22 @@ class PrevNextTest {
     }
 
     @Test
+    fun `IS-01 new sites use the container scroll and the existing ones keep the document scroll`() {
+        assertTrue(isInnerScrollUrl("https://gradio.clothpath.com/"))
+        assertTrue(isInnerScrollUrl("https://app.plex.tv/desktop"))
+        assertTrue(isInnerScrollUrl("https://web.stremio.com/"))
+        assertTrue(isInnerScrollUrl("https://any-new-site.example/"))
+        for (u in listOf(
+            "https://www.youtube.com/", "https://m.youtube.com/watch?v=1", "https://www.netflix.com/", "https://www.disneyplus.com/",
+            "https://www.primevideo.com/", "https://www.hbomax.com/", "https://www.paramountplus.com/", "https://www.directvgo.com/",
+            "https://www.tiktok.com/", "https://www.instagram.com/reels/", "https://www.facebook.com/watch/", "https://pluto.tv/watch/live-tv/",
+            "https://www.twitch.tv/", "https://tv.apple.com/", "https://web.flow.com.ar/", "https://www.redbull.tv/epg",
+            "https://appassets.androidplatform.net/assets/home.html",
+        )) assertFalse(u, isInnerScrollUrl(u))
+        assertFalse(isInnerScrollUrl("not a url"))
+    }
+
+    @Test
     fun `RB-01 redbull urls are detected and others are not`() {
         assertTrue(isRedbullUrl("https://www.redbull.tv/es_ES/epg"))
         assertTrue(isRedbullUrl("https://redbull.com/x"))

@@ -841,6 +841,9 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
             if (isPlutoUrl(pageUrl)) {
                 val d = webView?.resources?.displayMetrics?.density ?: 1f
                 js(jsPageScroll((distanceX / d).toInt(), (distanceY / d).toInt()))
+            } else if (isInnerScrollUrl(pageUrl)) {
+                val d = webView?.resources?.displayMetrics?.density ?: 1f
+                js(jsInnerScroll((distanceX / d).toInt(), (distanceY / d).toInt()))
             } else {
                 webView?.scrollBy(distanceX.toInt(), distanceY.toInt())
             }

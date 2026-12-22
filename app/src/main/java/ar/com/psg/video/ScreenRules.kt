@@ -38,6 +38,22 @@ internal fun parseCaptchaPoint(json: String?, density: Float, left: Int, top: In
     return listOf(parts[0] * density + left, parts[1] * density + top)
 }
 
+// Sitios con el arrastre de siempre (webView.scrollBy sobre el documento). Es la unica lista a tocar: cualquier sitio que NO este aqui
+// (incluidos los que se agreguen a la home de ahora en mas) usa jsInnerScroll, que mueve la ventana si el documento tiene scroll y, si no,
+// el contenedor desplazable mas grande (apps web como Plex o Stremio).
+internal val DOCUMENT_SCROLL_HOSTS = listOf(
+    "youtube.com", "netflix.com", "disneyplus.com", "disney.com", "primevideo.com", "amazon.com", "hbomax.com", "max.com",
+    "paramountplus.com", "directvgo.com", "apple.com", "flow.com.ar", "tiktok.com", "instagram.com", "facebook.com", "twitch.tv",
+    "pluto.tv", "redbull.tv", "redbull.com", "shaka-player-demo.appspot.com", "shaka-project.github.io", "appassets.androidplatform.net",
+)
+
+internal fun isInnerScrollUrl(url: String) =
+    runCatching {
+        val u = java.net.URI(url)
+        val h = u.host.orEmpty()
+        (u.scheme == "https" || u.scheme == "http") && h.isNotEmpty() && DOCUMENT_SCROLL_HOSTS.none { h == it || h.endsWith(".$it") }
+    }.getOrDefault(false)
+
 // Red Bull TV: su barra de progreso no responde a toques simulados, asi que alli se salta con currentTime (ver PlayerScreen).
 internal fun isRedbullUrl(url: String) =
     runCatching { java.net.URI(url).host.orEmpty().let { it == "redbull.tv" || it.endsWith(".redbull.tv") || it == "redbull.com" || it.endsWith(".redbull.com") } }.getOrDefault(false)

@@ -91,6 +91,18 @@ internal fun jsPageScroll(dx: Int, dy: Int) =
         "const dk=document.querySelector('[class*=PersistentAlwaysOnPlayer_dock]');" +
         "if(dk){dk.style.transformOrigin='top right';dk.style.transition='transform .2s';dk.style.transform=s.scrollTop>20?'scale(0.35)':''}" +
         "console.log('AAVOD pscroll dy=$dy y0='+y0+' y1='+y1+' y2='+s.scrollTop+' mini='+!!dk)})})()"
+// Arrastre vertical para apps web con contenedor de scroll propio: elige el elemento desplazable mas grande (dentro de Shadow DOM tambien)
+// y lo mueve; si no hay ninguno, mueve la ventana. Deja traza "AAVOD innerscroll" solo cuando cambia de contenedor.
+internal fun jsInnerScroll(dx: Int, dy: Int) =
+    "(()=>{const de=document.documentElement,bd=document.body,se=document.scrollingElement||de;" +
+        "const hid=e=>!e||getComputedStyle(e).overflowY==='hidden';" +
+        "if(se.scrollHeight>innerHeight+4&&!hid(de)&&!hid(bd)){window.scrollBy($dx,$dy);return}" +
+        "const sc=e=>{const s=getComputedStyle(e),o=s.overflowY;return(o==='auto'||o==='scroll'||o==='overlay')&&e.scrollHeight>e.clientHeight+4};" +
+        "const all=[];const w=r=>{for(const e of r.querySelectorAll('*')){if(sc(e))all.push(e);if(e.shadowRoot)w(e.shadowRoot)}};w(document);" +
+        "let t=window.__innerEl&&window.__innerEl.isConnected?window.__innerEl:null;" +
+        "if(!t){t=all.sort((a,b)=>b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight)[0]||document.scrollingElement;window.__innerEl=t;" +
+        "console.log('AAVOD innerscroll cands='+all.length+' pick='+(t&&t.tagName)+'.'+((t&&t.className)+'').slice(0,40)+' sh='+(t&&t.scrollHeight)+' ch='+(t&&t.clientHeight))}" +
+        "if(t===document.scrollingElement)window.scrollBy($dx,$dy);else{t.scrollTop+=($dy);t.scrollLeft+=($dx)}})()"
 internal fun jsClickAt(x: Int, y: Int) =
     "(()=>{const a=[...document.querySelectorAll('a[class*=ChannelRow_tileLink]')];" +
         "const r=a.map(e=>({e,b:e.getBoundingClientRect()}));" +
