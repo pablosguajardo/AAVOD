@@ -36,7 +36,9 @@ class UiPolishTest {
         assertEquals(
             listOf(
                 R.string.group_playback to listOf("quality", "autoplay"),
-                R.string.group_car to listOf("audioWhileMoving", "background", "navOverlay", "resumeOnReconnect", "textZoom"),
+                R.string.group_car to listOf(
+                    "audioWhileMoving", "background", "navOverlay", "resumeOnReconnect", "navControls", "settingsEverywhere", "textZoom",
+                ),
             ),
             PHONE_GROUPS,
         )
@@ -50,6 +52,7 @@ class UiPolishTest {
             "background" to R.drawable.ic_picture_in_picture_alt,
             "textZoom" to R.drawable.ic_format_size, "navOverlay" to R.drawable.ic_navigation,
             "resumeOnReconnect" to R.drawable.ic_history, "autoplay" to R.drawable.ic_skip_next,
+            "navControls" to R.drawable.ic_skip_next, "settingsEverywhere" to R.drawable.ic_settings,
         )
         PHONE_GROUPS.flatMap { it.second }.forEach { key -> assertEquals(key, expected[key], SETTING_ICONS[key]) }
         assertEquals(expected.keys, PHONE_GROUPS.flatMap { it.second }.toSet())
@@ -63,6 +66,8 @@ class UiPolishTest {
             "navOverlay" to R.string.summary_nav_overlay,
             "resumeOnReconnect" to R.string.summary_resume_on_reconnect,
             "autoplay" to R.string.summary_autoplay,
+            "navControls" to R.string.summary_nav_controls,
+            "settingsEverywhere" to R.string.summary_settings_everywhere,
         )
         assertEquals(expected.keys, FLAGS.map { it.key }.toSet())
         FLAGS.forEach { f -> assertEquals(f.key, expected[f.key], SWITCH_SUMMARIES[f.key]) }
@@ -82,6 +87,7 @@ class UiPolishTest {
                 "audioWhileMoving" to false,
                 "background" to true, "navOverlay" to true,
                 "resumeOnReconnect" to true, "autoplay" to true,
+                "navControls" to false, "settingsEverywhere" to false,
             ),
             FLAGS.associate { it.key to it.default },
         )

@@ -85,6 +85,10 @@
     <string name="summary_background">Continua tocando com o Maps ou outro app na frente</string>
     <string name="summary_nav_overlay">Mostra a próxima curva do Waze ou do Google Maps na tela do carro</string>
     <string name="flag_resume_on_reconnect">Continuar vídeo ao reconectar</string>
+    <string name="flag_nav_controls">Mostrar controles de navegação na tela</string>
+    <string name="summary_nav_controls">Mostra os botões anterior e próximo ao lado do mapa enquanto você assiste a um vídeo</string>
+    <string name="flag_settings_everywhere">Mostrar o botão de configurações fora da home</string>
+    <string name="summary_settings_everywhere">Desativado, o botão de configurações só aparece na tela inicial</string>
     <string name="summary_resume_on_reconnect">Ao ligar o carro de novo, volta no vídeo de onde parou. Desligado, abre a página inicial.</string>
     <string name="nav_access_needed">Permita o acesso às notificações no celular: Configurações do Video on Demand &gt; Navegação na tela</string>
     <string name="offline_hint">Confira os dados móveis ou o Wi-Fi do celular</string>

@@ -206,6 +206,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     private val navPref = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             "navOverlay" -> showNav()
+            "navControls", "settingsEverywhere" -> invalidate()
             "textZoom" -> webView?.settings?.textZoom = choice(carContext, TEXT_ZOOM).toInt()
             "audioWhileMoving", "locationGrantedAt" -> {
                 listenSpeed()
@@ -343,7 +344,6 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     private fun stepNext() {
         if (onRadio()) return js(mediaJs("next", ""))
         if (onIptv()) return js("typeof iptvStep==='function'&&iptvStep(1)")
-        if (isYoutubeUrl(pageUrl)) return
         js(JS_NEXT)
     }
 
@@ -351,8 +351,9 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         if (onRadio()) return js(mediaJs("prev", ""))
         if (onIptv()) return js("typeof iptvStep==='function'&&iptvStep(-1)")
         if (!isYoutubeUrl(pageUrl)) return js(previousJs(hasPrevious))
+        // YouTube: el script prueba el video anterior de la lista (MediaSession, boton o API del reproductor) y, si no hay, vuelve atras.
         stopEnd()
-        exitFullscreen?.onCustomViewHidden() ?: webView?.goBack()
+        js(JS_RESTART)
     }
 
     // En la home de la app, "play" del volante abre el mosaico marcado con siguiente/anterior. Devuelve true si estamos en la home.
@@ -536,7 +537,10 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
             exitFullscreen?.onCustomViewHidden() ?: goBackOrIptv()
         }.build()
         "home" -> Action.Builder().setIcon(icon(R.drawable.ic_home)).setOnClickListener {
+            // Siempre a home.html, este donde este el usuario (video en pantalla completa incluido).
             stopEnd()
+            exitFullscreen?.onCustomViewHidden()
+            webView?.stopLoading()
             pageUrl = HOME_URL
             load(pageUrl)
         }.build()
@@ -565,7 +569,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         toggleShown = playing || onWatch || onRadio()
         stripWatch = onWatch
         val actionKeys = listOfNotNull("back", "home", "toggle".takeIf { toggleShown })
-        val mapKeys = mapStrip(pageUrl.startsWith(HOME_URL), onWatch, hasNext || !isYoutubeUrl(pageUrl))
+        val mapKeys = mapStrip(pageUrl.startsWith(HOME_URL), onWatch, flag(carContext, "navControls"), flag(carContext, "settingsEverywhere"))
         return NavigationTemplate.Builder()
             .setActionStrip(ActionStrip.Builder().apply { for (key in actionKeys) add(stripAction(key)) }.build())
             .apply {

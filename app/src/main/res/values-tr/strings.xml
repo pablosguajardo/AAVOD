@@ -85,6 +85,10 @@
     <string name="summary_background">Haritalar veya başka bir uygulama öndeyken oynatmaya devam eder</string>
     <string name="summary_nav_overlay">Waze veya Google Haritalar\'ın bir sonraki dönüşünü araç ekranında gösterir</string>
     <string name="flag_resume_on_reconnect">Yeniden bağlanınca videoya devam et</string>
+    <string name="flag_nav_controls">Ekranda gezinme denetimlerini göster</string>
+    <string name="summary_nav_controls">Video izlerken harita yanında önceki ve sonraki düğmelerini gösterir</string>
+    <string name="flag_settings_everywhere">Ayarlar düğmesini ana sayfa dışında da göster</string>
+    <string name="summary_settings_everywhere">Kapalıyken ayarlar düğmesi yalnızca ana ekranda görünür</string>
     <string name="summary_resume_on_reconnect">Araç tekrar çalıştırıldığında video kaldığı yerden devam eder. Kapalıyken ana sayfa açılır.</string>
     <string name="nav_access_needed">Telefonda bildirim erişimine izin ver: Video on Demand ayarları &gt; Ekranda navigasyon</string>
     <string name="offline_hint">Telefonun mobil verisini veya Wi-Fi\'ını kontrol et</string>

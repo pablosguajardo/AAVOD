@@ -25,6 +25,8 @@ internal val FLAGS = listOf(
     Flag("background", R.string.flag_background),
     Flag("navOverlay", R.string.flag_nav_overlay),
     Flag("resumeOnReconnect", R.string.flag_resume_on_reconnect),
+    Flag("navControls", R.string.flag_nav_controls, default = false),
+    Flag("settingsEverywhere", R.string.flag_settings_everywhere, default = false),
 )
 
 internal val CAR_SETTINGS = listOf(
@@ -35,19 +37,23 @@ internal val CAR_SETTINGS = listOf(
 
 internal val PHONE_GROUPS = listOf(
     R.string.group_playback to listOf("quality", "autoplay"),
-    R.string.group_car to listOf("audioWhileMoving", "background", "navOverlay", "resumeOnReconnect", "textZoom"),
+    R.string.group_car to listOf(
+        "audioWhileMoving", "background", "navOverlay", "resumeOnReconnect", "navControls", "settingsEverywhere", "textZoom",
+    ),
 )
 internal val SETTING_ICONS = mapOf(
     "quality" to R.drawable.ic_high_quality, "autoplay" to R.drawable.ic_skip_next,
     "audioWhileMoving" to R.drawable.ic_headphones,
     "background" to R.drawable.ic_picture_in_picture_alt, "textZoom" to R.drawable.ic_format_size,
     "navOverlay" to R.drawable.ic_navigation, "resumeOnReconnect" to R.drawable.ic_history,
+    "navControls" to R.drawable.ic_skip_next, "settingsEverywhere" to R.drawable.ic_settings,
 )
 internal val SWITCH_SUMMARIES = mapOf(
     "audioWhileMoving" to R.string.summary_audio_while_moving,
     "autoplay" to R.string.summary_autoplay,
     "background" to R.string.summary_background,
     "navOverlay" to R.string.summary_nav_overlay, "resumeOnReconnect" to R.string.summary_resume_on_reconnect,
+    "navControls" to R.string.summary_nav_controls, "settingsEverywhere" to R.string.summary_settings_everywhere,
 )
 
 internal fun Context.label(c: Choice, key: String) = getString(c.options.getValue(key))

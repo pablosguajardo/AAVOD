@@ -24,9 +24,21 @@ class PrevNextTest {
     }
 
     @Test
-    fun `MS-01 on a video the side strip has previous, next when offered, and settings`() {
-        assertEquals(listOf("previous", "next", "settings"), mapStrip(onHome = false, onWatch = true, showNext = true))
-        assertEquals(listOf("previous", "settings"), mapStrip(onHome = false, onWatch = true, showNext = false))
+    fun `MS-01 previous and next show only on a video and with navControls on`() {
+        assertEquals(listOf("previous", "next"), mapStrip(onHome = false, onWatch = true, navControls = true))
+        assertEquals(emptyList<String>(), mapStrip(onHome = false, onWatch = true, navControls = false))
+        assertEquals(emptyList<String>(), mapStrip(onHome = false, onWatch = false, navControls = true))
+    }
+
+    @Test
+    fun `MS-03 settings button only on the home unless settingsEverywhere is on`() {
+        assertEquals(listOf("settings"), mapStrip(onHome = true))
+        assertEquals(emptyList<String>(), mapStrip(onHome = false, onWatch = true))
+        assertEquals(listOf("settings"), mapStrip(onHome = false, onWatch = true, settingsEverywhere = true))
+        assertEquals(
+            listOf("previous", "next", "settings"),
+            mapStrip(onHome = false, onWatch = true, navControls = true, settingsEverywhere = true),
+        )
     }
 
     @Test
@@ -42,11 +54,13 @@ class PrevNextTest {
         assertTrue(isInnerScrollUrl("https://app.plex.tv/desktop"))
         assertTrue(isInnerScrollUrl("https://web.stremio.com/"))
         assertTrue(isInnerScrollUrl("https://any-new-site.example/"))
+        assertTrue(isInnerScrollUrl("https://web.flow.com.ar/"))
+        assertTrue(isInnerScrollUrl("https://portal.app.flow.com.ar/epg?channelId=1"))
         for (u in listOf(
             "https://www.youtube.com/", "https://m.youtube.com/watch?v=1", "https://www.netflix.com/", "https://www.disneyplus.com/",
             "https://www.primevideo.com/", "https://www.hbomax.com/", "https://www.paramountplus.com/", "https://www.directvgo.com/",
             "https://www.tiktok.com/", "https://www.instagram.com/reels/", "https://www.facebook.com/watch/", "https://pluto.tv/watch/live-tv/",
-            "https://www.twitch.tv/", "https://tv.apple.com/", "https://web.flow.com.ar/", "https://www.redbull.tv/epg",
+            "https://www.twitch.tv/", "https://tv.apple.com/", "https://www.redbull.tv/epg",
             "https://appassets.androidplatform.net/assets/home.html",
         )) assertFalse(u, isInnerScrollUrl(u))
         assertFalse(isInnerScrollUrl("not a url"))

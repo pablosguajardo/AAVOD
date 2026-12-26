@@ -1,9 +1,13 @@
 package ar.com.psg.video
 
-// Tira lateral del auto (junto al mapa). Sobre un video: anterior, siguiente (si el sitio lo admite) y ajustes, como yt-auto;
-// en la home solo ajustes; en el resto, vacia. El host admite hasta cuatro.
-internal fun mapStrip(onHome: Boolean, onWatch: Boolean = false, showNext: Boolean = false) =
-    if (onWatch) listOfNotNull("previous", "next".takeIf { showNext }, "settings") else listOfNotNull("settings".takeIf { onHome })
+// Tira lateral del auto (junto al mapa). Anterior y siguiente solo sobre un video y con la opcion "navControls" activa (por defecto no).
+// Ajustes solo en la home, salvo que "settingsEverywhere" este activa (por defecto no). El host admite hasta cuatro.
+internal fun mapStrip(onHome: Boolean, onWatch: Boolean = false, navControls: Boolean = false, settingsEverywhere: Boolean = false) =
+    listOfNotNull(
+        "previous".takeIf { onWatch && navControls },
+        "next".takeIf { onWatch && navControls },
+        "settings".takeIf { onHome || settingsEverywhere },
+    )
 
 @Suppress("UNUSED_PARAMETER")
 internal fun stripsPinned(onWatch: Boolean, playing: Boolean, carApi: Int) = carApi >= 4
@@ -46,7 +50,7 @@ internal fun parseCaptchaPoint(json: String?, density: Float, left: Int, top: In
 // el contenedor desplazable mas grande (apps web como Plex o Stremio).
 internal val DOCUMENT_SCROLL_HOSTS = listOf(
     "youtube.com", "netflix.com", "disneyplus.com", "disney.com", "primevideo.com", "amazon.com", "hbomax.com", "max.com",
-    "paramountplus.com", "directvgo.com", "apple.com", "flow.com.ar", "tiktok.com", "instagram.com", "facebook.com", "twitch.tv",
+    "paramountplus.com", "directvgo.com", "apple.com", "tiktok.com", "instagram.com", "facebook.com", "twitch.tv",
     "pluto.tv", "redbull.tv", "redbull.com", "shaka-player-demo.appspot.com", "shaka-project.github.io", "appassets.androidplatform.net",
 )
 

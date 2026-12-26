@@ -85,6 +85,10 @@
     <string name="summary_background">Tetap diputar saat Maps atau aplikasi lain di depan</string>
     <string name="summary_nav_overlay">Menampilkan belokan berikutnya dari Waze atau Google Maps di layar mobil</string>
     <string name="flag_resume_on_reconnect">Lanjutkan video saat terhubung lagi</string>
+    <string name="flag_nav_controls">Tampilkan kontrol navigasi di layar</string>
+    <string name="summary_nav_controls">Menampilkan tombol sebelumnya dan berikutnya di samping peta saat menonton video</string>
+    <string name="flag_settings_everywhere">Tampilkan tombol pengaturan di luar beranda</string>
+    <string name="summary_settings_everywhere">Jika nonaktif, tombol pengaturan hanya muncul di layar beranda</string>
     <string name="summary_resume_on_reconnect">Saat mobil dinyalakan lagi, video berlanjut dari posisi terakhir. Nonaktif, halaman beranda yang terbuka.</string>
     <string name="nav_access_needed">Izinkan akses notifikasi di ponsel: Setelan Video on Demand &gt; Navigasi di layar</string>
     <string name="offline_hint">Periksa data seluler atau Wi-Fi ponsel</string>

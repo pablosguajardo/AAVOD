@@ -85,6 +85,10 @@
     <string name="summary_background">Keeps playing with Maps or another app in front</string>
     <string name="summary_nav_overlay">Shows the next Waze or Google Maps turn over the car screen</string>
     <string name="flag_resume_on_reconnect">Resume video on reconnect</string>
+    <string name="flag_nav_controls">Show navigation controls on screen</string>
+    <string name="summary_nav_controls">Shows the previous and next buttons beside the map while watching a video</string>
+    <string name="flag_settings_everywhere">Show settings button outside the home</string>
+    <string name="summary_settings_everywhere">When off, the settings button only appears on the home screen</string>
     <string name="summary_resume_on_reconnect">When the car is turned on again, the video picks up where it stopped. Off, the home page opens.</string>
     <string name="nav_access_needed">Allow notification access on the phone: Video on Demand settings &gt; On-screen navigation</string>
     <string name="offline_hint">Check the phone\'s mobile data or Wi-Fi</string>

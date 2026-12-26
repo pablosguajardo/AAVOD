@@ -85,6 +85,10 @@
     <string name="summary_background">يواصل التشغيل مع الخرائط أو تطبيق آخر في المقدمة</string>
     <string name="summary_nav_overlay">يعرض المنعطف التالي من Waze أو خرائط Google على شاشة السيارة</string>
     <string name="flag_resume_on_reconnect">متابعة الفيديو عند إعادة الاتصال</string>
+    <string name="flag_nav_controls">إظهار أدوات التنقل على الشاشة</string>
+    <string name="summary_nav_controls">يعرض زرّي السابق والتالي بجانب الخريطة أثناء مشاهدة فيديو</string>
+    <string name="flag_settings_everywhere">إظهار زر الإعدادات خارج الشاشة الرئيسية</string>
+    <string name="summary_settings_everywhere">عند الإيقاف، يظهر زر الإعدادات في الشاشة الرئيسية فقط</string>
     <string name="summary_resume_on_reconnect">عند تشغيل السيارة مرة أخرى، يتابع الفيديو من حيث توقف. عند الإيقاف، تفتح الصفحة الرئيسية.</string>
     <string name="nav_access_needed">اسمح بالوصول إلى الإشعارات على الهاتف: إعدادات Video on Demand &gt; التنقل على الشاشة</string>
     <string name="offline_hint">تحقق من بيانات الجوال أو Wi-Fi على الهاتف</string>

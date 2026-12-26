@@ -85,6 +85,10 @@
     <string name="summary_background">Continua a suonare con Maps o un\'altra app davanti</string>
     <string name="summary_nav_overlay">Mostra la prossima svolta di Waze o Google Maps sullo schermo dell\'auto</string>
     <string name="flag_resume_on_reconnect">Riprendi video alla riconnessione</string>
+    <string name="flag_nav_controls">Mostra i controlli di navigazione sullo schermo</string>
+    <string name="summary_nav_controls">Mostra i pulsanti precedente e successivo accanto alla mappa durante un video</string>
+    <string name="flag_settings_everywhere">Mostra il pulsante impostazioni fuori dalla home</string>
+    <string name="summary_settings_everywhere">Disattivato, il pulsante impostazioni compare solo nella schermata iniziale</string>
     <string name="summary_resume_on_reconnect">Quando riaccendi l\'auto, il video riparte da dove si era fermato. Disattivato, si apre la pagina iniziale.</string>
     <string name="nav_access_needed">Consenti l\'accesso alle notifiche sul telefono: Impostazioni di Video on Demand &gt; Navigazione sullo schermo</string>
     <string name="offline_hint">Controlla i dati mobili o il Wi-Fi del telefono</string>
