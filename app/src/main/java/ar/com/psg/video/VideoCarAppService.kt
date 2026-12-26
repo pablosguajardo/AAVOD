@@ -45,6 +45,11 @@ internal fun mediaKeySummary(i: Intent): String {
 internal fun onCarConnection(type: Int, resume: Boolean = false) {
     // runCatching: en los tests JVM android.util.Log no esta disponible.
     runCatching { android.util.Log.d(MEDIA_TAG, "onCarConnection type=$type resume=$resume carLink=${carLink != null} pending=${pendingUrl != null} sessionActive=${sharedSession?.isActive}") }
+    // Radio: si sonaba al cortarse el auto y la pantalla del auto no aparece en unos segundos, se reanuda solo el audio (ver Radio.kt).
+    if (type != CarConnection.CONNECTION_TYPE_NOT_CONNECTED) runCatching {
+        val ctx = appContext
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ startRadioIfWasPlaying(ctx) }, 3000)
+    }
     if (type != CarConnection.CONNECTION_TYPE_NOT_CONNECTED || resume) return
     pageUrl = ""
     resumeAt = null
@@ -79,14 +84,29 @@ internal val idleCallback = object : MediaSession.Callback() {
         return super.onMediaButtonEvent(i)
     }
 
-    override fun onPlay() { android.util.Log.d(MEDIA_TAG, "IDLE onPlay") }
-    override fun onPause() { android.util.Log.d(MEDIA_TAG, "IDLE onPause") }
+    override fun onPlay() { android.util.Log.d(MEDIA_TAG, "IDLE onPlay"); idleStart() }
+    override fun onPause() {
+        android.util.Log.d(MEDIA_TAG, "IDLE onPause")
+        if (radioToResume(appContext) != null) { stopRadio(appContext); prefs(appContext).edit().putBoolean("radioPlaying", false).apply(); sharedSession?.setPlaybackState(playbackState(false)) }
+    }
     override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
         android.util.Log.d(MEDIA_TAG, "IDLE onPlayFromMediaId id=$mediaId")
         mediaSiteUrl(mediaId)?.let(::waitForCar)
     }
-    override fun onSkipToNext() { android.util.Log.d(MEDIA_TAG, "IDLE onSkipToNext") }
-    override fun onSkipToPrevious() { android.util.Log.d(MEDIA_TAG, "IDLE onSkipToPrevious") }
+    override fun onSkipToNext() { android.util.Log.d(MEDIA_TAG, "IDLE onSkipToNext"); idleStart() }
+    override fun onSkipToPrevious() { android.util.Log.d(MEDIA_TAG, "IDLE onSkipToPrevious"); idleStart() }
+}
+
+// Ultima pagina guardada que se puede reanudar (https y no la home de la app); null si no hay.
+internal fun resumableUrl(saved: String?) = saved?.takeIf { it.startsWith("https://") && !it.startsWith(HOME_URL) }
+
+// Play/anterior/siguiente sin pantalla del auto (p. ej. tras apagar y encender el vehiculo): la app no puede abrirse sola desde el
+// telefono, asi que deja pendiente la ultima pagina (arranca sola al abrir la app) y avisa en la tarjeta nativa que hay que abrirla.
+private fun idleStart() {
+    if (startRadioFromKey(appContext)) return
+    // Con "resumeOnReconnect" activo la pantalla ya retoma sola la ultima pagina (y la pantalla completa): un pendiente lo estorbaria.
+    if (!flag(appContext, "resumeOnReconnect")) resumableUrl(prefs(appContext).getString("lastUrl", null))?.let { pendingUrl = it }
+    sharedSession?.setPlaybackState(waitingForCar())
 }
 
 internal fun waitForCar(url: String) {

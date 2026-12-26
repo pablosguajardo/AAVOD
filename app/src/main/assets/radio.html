@@ -439,6 +439,8 @@
       if (window.yta) {
         yta.playing(!audio.paused);
         yta.meta(state.now.name, state.now.tags || state.now.country || 'Radio', state.now.logo && state.now.logo.startsWith('https://') ? state.now.logo : '');
+        // Lets the app resume this station without a screen (foreground audio service) when the car reconnects
+        if (yta.radio) yta.radio(state.now.url || '', state.now.name || '', state.now.tags || state.now.country || '', !audio.paused);
       }
     } catch (_) {}
   }

@@ -66,6 +66,15 @@ internal fun mobileUa(defaultUa: String?): String {
     return "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$version Mobile Safari/537.36"
 }
 
+// Destino de "atras" cuando no hay historial: la pagina inicial del sitio actual; si ya esta ahi (o no es una URL web), la home de la app.
+internal fun backFallbackUrl(url: String): String = runCatching {
+    val u = java.net.URI(url)
+    val web = u.scheme == "https" || u.scheme == "http"
+    if (web && !u.authority.isNullOrEmpty() && !url.startsWith(HOME_URL) && (u.path.orEmpty().length > 1 || u.query != null)) {
+        "${u.scheme}://${u.authority}/"
+    } else HOME_URL
+}.getOrDefault(HOME_URL)
+
 internal fun isPlutoUrl(url: String) =
     runCatching { java.net.URI(url).host.orEmpty().let { it == "pluto.tv" || it.endsWith(".pluto.tv") } }.getOrDefault(false)
 
@@ -270,6 +279,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
 
     init {
         carLink = this
+        stopRadio(ctx) // si la radio sonaba sin pantalla, radio.html retoma ahora con la pantalla del auto
         android.util.Log.d(MEDIA_TAG, "PlayerScreen init pid=${android.os.Process.myPid()} sessionActive=${session.isActive}")
         ctx.getCarService(AppManager::class.java).setSurfaceCallback(this)
         restoreFs = pendingUrl == null && flag(ctx, "resumeOnReconnect") && prefs(ctx).getBoolean("wasFullscreen", false)
@@ -281,9 +291,10 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 android.util.Log.d(MEDIA_TAG, "PlayerScreen onDestroy playing=$playing sessionActive=${session.isActive}")
+                // Antes de destruir el WebView: su "pause" de cierre no debe pisar el estado de la radio (ver saveRadio).
+                if (carLink === this@PlayerScreen) carLink = null
                 stopSpeed()
                 teardown()
-                if (carLink === this@PlayerScreen) carLink = null
                 session.setCallback(idleCallback)
                 session.setPlaybackState(playbackState(false))
             }
@@ -336,9 +347,17 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     // En la pantalla IPTV, atras cierra primero el video o el selector (iptvBack); si no habia nada abierto, navega normal.
     private fun goBackOrIptv() {
         val wv = webView ?: return
-        if (onRadio()) return wv.evaluateJavascript("(typeof __lsBack==='function')&&__lsBack()") { if (it != "true") webView?.goBack() }
-        if (!onIptv()) return wv.goBack()
-        wv.evaluateJavascript("(typeof iptvBack==='function')&&iptvBack()") { if (it != "true") webView?.goBack() }
+        if (onRadio()) return wv.evaluateJavascript("(typeof __lsBack==='function')&&__lsBack()") { if (it != "true") back() }
+        if (!onIptv()) return back()
+        wv.evaluateJavascript("(typeof iptvBack==='function')&&iptvBack()") { if (it != "true") back() }
+    }
+
+    // Atras del WebView; sin historial (p. ej. el auto se apago y volvio a arrancar en la misma pagina) va a la pagina inicial del sitio.
+    private fun back() {
+        val wv = webView ?: return
+        if (wv.canGoBack()) return wv.goBack()
+        pageUrl = backFallbackUrl(pageUrl)
+        load(pageUrl)
     }
 
     private fun stepNext() {
@@ -639,6 +658,10 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
 
                     @JavascriptInterface
                     fun captcha(up: Boolean) { captchaUp = up }
+
+                    // radio.html: ultima emisora y si suena, para reanudarla sin pantalla (ver Radio.kt)
+                    @JavascriptInterface
+                    fun radio(url: String, name: String, info: String, playing: Boolean) = saveRadio(carContext, url, name, info, playing)
                 }, "yta")
                 addJavascriptInterface(IptvBridge(carContext), "iptv")
                 webViewClient = object : OfflineRetry(carContext, offline) {

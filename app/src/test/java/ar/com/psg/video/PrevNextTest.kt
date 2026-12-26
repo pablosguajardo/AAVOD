@@ -42,6 +42,24 @@ class PrevNextTest {
     }
 
     @Test
+    fun `BK-01 back without history goes to the site start page, then to the app home`() {
+        assertEquals("https://portal.app.flow.com.ar/", backFallbackUrl("https://portal.app.flow.com.ar/epg?channelId=1"))
+        assertEquals("https://m.youtube.com/", backFallbackUrl("https://m.youtube.com/watch?v=1"))
+        assertEquals("https://portal.app.flow.com.ar/", backFallbackUrl("https://portal.app.flow.com.ar/inicio"))
+        assertEquals(HOME_URL, backFallbackUrl("https://portal.app.flow.com.ar/"))
+        assertEquals(HOME_URL, backFallbackUrl(HOME_URL))
+        assertEquals(HOME_URL, backFallbackUrl("not a url"))
+    }
+
+    @Test
+    fun `ID-01 only a saved https page that is not the app home can be resumed`() {
+        assertEquals("https://m.youtube.com/watch?v=1", resumableUrl("https://m.youtube.com/watch?v=1"))
+        assertEquals(null, resumableUrl(HOME_URL))
+        assertEquals(null, resumableUrl("http://insecure.example/"))
+        assertEquals(null, resumableUrl(null))
+    }
+
+    @Test
     fun `MS-02 only the sites listed in the media browser can be opened from a media id`() {
         assertEquals("https://www.youtube.com/", mediaSiteUrl("https://www.youtube.com/"))
         assertEquals(null, mediaSiteUrl("https://evil.example/"))

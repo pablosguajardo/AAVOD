@@ -37,6 +37,13 @@ class SettingsActivity : Activity() {
     class Prefs : android.preference.PreferenceFragment() {
         private var devTaps = 0
         private var devLastTap = 0L
+        private var devToast: android.widget.Toast? = null
+
+        // Un solo aviso: cada toque cancela el anterior, asi no se encolan y el contador sale al instante.
+        private fun devToast(ctx: android.content.Context, text: String) {
+            devToast?.cancel()
+            devToast = android.widget.Toast.makeText(ctx, text, android.widget.Toast.LENGTH_SHORT).also { it.show() }
+        }
 
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
@@ -106,7 +113,7 @@ class SettingsActivity : Activity() {
                 isChecked = developerMode(ctx)
                 setOnPreferenceChangeListener { _, on ->
                     if (on == false) {
-                        android.widget.Toast.makeText(ctx, R.string.dev_disabled_toast, android.widget.Toast.LENGTH_SHORT).show()
+                        devToast(ctx, ctx.getString(R.string.dev_disabled_toast))
                         // El valor se guarda al volver true; el switch se quita despues de eso.
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             screen.removePreference(pkgPref)
@@ -132,9 +139,9 @@ class SettingsActivity : Activity() {
                         devSwitch.isChecked = true
                         screen.addPreference(pkgPref)
                         screen.addPreference(devSwitch)
-                        android.widget.Toast.makeText(ctx, R.string.dev_enabled_toast, android.widget.Toast.LENGTH_SHORT).show()
+                        devToast(ctx, ctx.getString(R.string.dev_enabled_toast))
                     } else if (devTaps >= 3) {
-                        android.widget.Toast.makeText(ctx, ctx.getString(R.string.dev_remaining_toast, DEV_TAPS - devTaps), android.widget.Toast.LENGTH_SHORT).show()
+                        devToast(ctx, ctx.getString(R.string.dev_remaining_toast, DEV_TAPS - devTaps))
                     }
                     true
                 }
