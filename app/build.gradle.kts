@@ -11,8 +11,8 @@ android {
         minSdk = 29
         targetSdk = 37
 
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.1.3"
         base.archivesName = "AAVOD-" + versionName
     }
     buildTypes {

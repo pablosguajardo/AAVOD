@@ -215,7 +215,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     private val navPref = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             "navOverlay" -> showNav()
-            "navControls", "settingsEverywhere" -> invalidate()
+            "navControls", "settingsEverywhere", "showPlayPause" -> invalidate()
             "textZoom" -> webView?.settings?.textZoom = choice(carContext, TEXT_ZOOM).toInt()
             "audioWhileMoving", "locationGrantedAt" -> {
                 listenSpeed()
@@ -587,7 +587,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         if (pinned != pin) { pin = pinned; fitToArea() }
         toggleShown = playing || onWatch || onRadio()
         stripWatch = onWatch
-        val actionKeys = listOfNotNull("back", "home", "toggle".takeIf { toggleShown })
+        val actionKeys = listOfNotNull("back", "home", "toggle".takeIf { toggleShown && flag(carContext, "showPlayPause") })
         val mapKeys = mapStrip(pageUrl.startsWith(HOME_URL), onWatch, flag(carContext, "navControls"), flag(carContext, "settingsEverywhere"))
         return NavigationTemplate.Builder()
             .setActionStrip(ActionStrip.Builder().apply { for (key in actionKeys) add(stripAction(key)) }.build())

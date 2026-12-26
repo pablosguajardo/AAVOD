@@ -87,6 +87,8 @@
     <string name="flag_resume_on_reconnect">Continuar vídeo ao reconectar</string>
     <string name="flag_nav_controls">Mostrar controles de navegação na tela</string>
     <string name="summary_nav_controls">Mostra os botões anterior e próximo ao lado do mapa enquanto você assiste a um vídeo</string>
+    <string name="flag_play_pause">Mostrar o botão de reproduzir/pausar</string>
+    <string name="summary_play_pause">Mostra o botão de reproduzir/pausar na barra superior do carro</string>
     <string name="flag_settings_everywhere">Mostrar o botão de configurações fora da home</string>
     <string name="summary_settings_everywhere">Desativado, o botão de configurações só aparece na tela inicial</string>
     <string name="summary_resume_on_reconnect">Ao ligar o carro de novo, volta no vídeo de onde parou. Desligado, abre a página inicial.</string>

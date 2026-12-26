@@ -87,6 +87,8 @@
     <string name="flag_resume_on_reconnect">متابعة الفيديو عند إعادة الاتصال</string>
     <string name="flag_nav_controls">إظهار أدوات التنقل على الشاشة</string>
     <string name="summary_nav_controls">يعرض زرّي السابق والتالي بجانب الخريطة أثناء مشاهدة فيديو</string>
+    <string name="flag_play_pause">إظهار زر التشغيل/الإيقاف المؤقت</string>
+    <string name="summary_play_pause">يعرض زر التشغيل/الإيقاف المؤقت في الشريط العلوي للسيارة</string>
     <string name="flag_settings_everywhere">إظهار زر الإعدادات خارج الشاشة الرئيسية</string>
     <string name="summary_settings_everywhere">عند الإيقاف، يظهر زر الإعدادات في الشاشة الرئيسية فقط</string>
     <string name="summary_resume_on_reconnect">عند تشغيل السيارة مرة أخرى، يتابع الفيديو من حيث توقف. عند الإيقاف، تفتح الصفحة الرئيسية.</string>

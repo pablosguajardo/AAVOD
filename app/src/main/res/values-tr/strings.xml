@@ -87,6 +87,8 @@
     <string name="flag_resume_on_reconnect">Yeniden bağlanınca videoya devam et</string>
     <string name="flag_nav_controls">Ekranda gezinme denetimlerini göster</string>
     <string name="summary_nav_controls">Video izlerken harita yanında önceki ve sonraki düğmelerini gösterir</string>
+    <string name="flag_play_pause">Oynat/duraklat düğmesini göster</string>
+    <string name="summary_play_pause">Oynat/duraklat düğmesini aracın üst çubuğunda gösterir</string>
     <string name="flag_settings_everywhere">Ayarlar düğmesini ana sayfa dışında da göster</string>
     <string name="summary_settings_everywhere">Kapalıyken ayarlar düğmesi yalnızca ana ekranda görünür</string>
     <string name="summary_resume_on_reconnect">Araç tekrar çalıştırıldığında video kaldığı yerden devam eder. Kapalıyken ana sayfa açılır.</string>

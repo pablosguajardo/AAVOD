@@ -37,7 +37,7 @@ class UiPolishTest {
             listOf(
                 R.string.group_playback to listOf("quality", "autoplay"),
                 R.string.group_car to listOf(
-                    "audioWhileMoving", "background", "navOverlay", "resumeOnReconnect", "navControls", "settingsEverywhere", "textZoom",
+                    "audioWhileMoving", "background", "navOverlay", "resumeOnReconnect", "navControls", "showPlayPause", "settingsEverywhere", "textZoom",
                 ),
             ),
             PHONE_GROUPS,
@@ -53,6 +53,7 @@ class UiPolishTest {
             "textZoom" to R.drawable.ic_format_size, "navOverlay" to R.drawable.ic_navigation,
             "resumeOnReconnect" to R.drawable.ic_history, "autoplay" to R.drawable.ic_skip_next,
             "navControls" to R.drawable.ic_skip_next, "settingsEverywhere" to R.drawable.ic_settings,
+            "showPlayPause" to R.drawable.ic_play_arrow,
         )
         PHONE_GROUPS.flatMap { it.second }.forEach { key -> assertEquals(key, expected[key], SETTING_ICONS[key]) }
         assertEquals(expected.keys, PHONE_GROUPS.flatMap { it.second }.toSet())
@@ -68,6 +69,7 @@ class UiPolishTest {
             "autoplay" to R.string.summary_autoplay,
             "navControls" to R.string.summary_nav_controls,
             "settingsEverywhere" to R.string.summary_settings_everywhere,
+            "showPlayPause" to R.string.summary_play_pause,
         )
         assertEquals(expected.keys, FLAGS.map { it.key }.toSet())
         FLAGS.forEach { f -> assertEquals(f.key, expected[f.key], SWITCH_SUMMARIES[f.key]) }
@@ -87,7 +89,7 @@ class UiPolishTest {
                 "audioWhileMoving" to false,
                 "background" to true, "navOverlay" to true,
                 "resumeOnReconnect" to true, "autoplay" to true,
-                "navControls" to false, "settingsEverywhere" to false,
+                "navControls" to false, "settingsEverywhere" to false, "showPlayPause" to true,
             ),
             FLAGS.associate { it.key to it.default },
         )

@@ -87,6 +87,8 @@
     <string name="flag_resume_on_reconnect">Lanjutkan video saat terhubung lagi</string>
     <string name="flag_nav_controls">Tampilkan kontrol navigasi di layar</string>
     <string name="summary_nav_controls">Menampilkan tombol sebelumnya dan berikutnya di samping peta saat menonton video</string>
+    <string name="flag_play_pause">Tampilkan tombol putar/jeda</string>
+    <string name="summary_play_pause">Menampilkan tombol putar/jeda di bilah atas mobil</string>
     <string name="flag_settings_everywhere">Tampilkan tombol pengaturan di luar beranda</string>
     <string name="summary_settings_everywhere">Jika nonaktif, tombol pengaturan hanya muncul di layar beranda</string>
     <string name="summary_resume_on_reconnect">Saat mobil dinyalakan lagi, video berlanjut dari posisi terakhir. Nonaktif, halaman beranda yang terbuka.</string>

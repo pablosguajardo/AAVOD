@@ -87,6 +87,8 @@
     <string name="flag_resume_on_reconnect">Wznów wideo po ponownym połączeniu</string>
     <string name="flag_nav_controls">Pokazuj sterowanie nawigacją na ekranie</string>
     <string name="summary_nav_controls">Pokazuje przyciski poprzedni i następny obok mapy podczas oglądania wideo</string>
+    <string name="flag_play_pause">Pokazuj przycisk odtwarzania/pauzy</string>
+    <string name="summary_play_pause">Pokazuje przycisk odtwarzania/pauzy na górnym pasku w samochodzie</string>
     <string name="flag_settings_everywhere">Pokazuj przycisk ustawień poza ekranem głównym</string>
     <string name="summary_settings_everywhere">Wyłączone: przycisk ustawień pojawia się tylko na ekranie głównym</string>
     <string name="summary_resume_on_reconnect">Po ponownym uruchomieniu samochodu wideo wraca do miejsca, w którym się zatrzymało. Wyłączone: otwiera się strona główna.</string>

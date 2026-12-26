@@ -87,6 +87,8 @@
     <string name="flag_resume_on_reconnect">Resume video on reconnect</string>
     <string name="flag_nav_controls">Show navigation controls on screen</string>
     <string name="summary_nav_controls">Shows the previous and next buttons beside the map while watching a video</string>
+    <string name="flag_play_pause">Show play/pause button</string>
+    <string name="summary_play_pause">Shows the play/pause button in the car\'s top bar</string>
     <string name="flag_settings_everywhere">Show settings button outside the home</string>
     <string name="summary_settings_everywhere">When off, the settings button only appears on the home screen</string>
     <string name="summary_resume_on_reconnect">When the car is turned on again, the video picks up where it stopped. Off, the home page opens.</string>

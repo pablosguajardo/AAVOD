@@ -87,6 +87,8 @@
     <string name="flag_resume_on_reconnect">Video beim Wiederverbinden fortsetzen</string>
     <string name="flag_nav_controls">Navigationssteuerung auf dem Bildschirm anzeigen</string>
     <string name="summary_nav_controls">Zeigt die Tasten Zurück und Weiter neben der Karte, während ein Video läuft</string>
+    <string name="flag_play_pause">Wiedergabe/Pause-Taste anzeigen</string>
+    <string name="summary_play_pause">Zeigt die Wiedergabe/Pause-Taste in der oberen Leiste des Autos</string>
     <string name="flag_settings_everywhere">Einstellungen-Taste außerhalb der Startseite anzeigen</string>
     <string name="summary_settings_everywhere">Aus: Die Einstellungen-Taste erscheint nur auf dem Startbildschirm</string>
     <string name="summary_resume_on_reconnect">Wenn das Auto wieder gestartet wird, läuft das Video dort weiter, wo es aufgehört hat. Aus: Die Startseite öffnet sich.</string>

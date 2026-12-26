@@ -37,14 +37,17 @@ internal fun radioStation(ctx: Context): Triple<String, String, String>? {
     return Triple(url, p.getString("radioName", "").orEmpty(), p.getString("radioInfo", "").orEmpty())
 }
 
-// La radio sonaba cuando se corto el auto: datos para reanudarla o null.
+// Lo ultimo que se uso en la pantalla del auto fue la radio. Si fue otro sitio (p. ej. YouTube), nunca se arranca la radio sola.
+internal fun lastWasRadio(ctx: Context) = prefs(ctx).getString("lastUrl", null)?.contains("/assets/radio.html") == true
+
+// La radio sonaba cuando se corto el auto (y lo ultimo usado era la radio): datos para reanudarla o null.
 internal fun radioToResume(ctx: Context): Triple<String, String, String>? =
-    if (prefs(ctx).getBoolean("radioPlaying", false)) radioStation(ctx) else null
+    if (prefs(ctx).getBoolean("radioPlaying", false) && lastWasRadio(ctx)) radioStation(ctx) else null
 
 // Play/anterior/siguiente sin pantalla: orden explicita del usuario. Arranca la ultima emisora si lo ultimo que se uso fue la radio,
 // aunque estuviera pausada. Devuelve true si la inicio.
 internal fun startRadioFromKey(ctx: Context): Boolean {
-    val lastIsRadio = prefs(ctx).getString("lastUrl", null)?.contains("/assets/radio.html") == true
+    val lastIsRadio = lastWasRadio(ctx)
     android.util.Log.d(RADIO_TAG, "startRadioFromKey carLink=${carLink != null} lastIsRadio=$lastIsRadio station=${radioStation(ctx)?.second}")
     if (carLink != null || !lastIsRadio || radioStation(ctx) == null) return false
     prefs(ctx).edit().putBoolean("radioPlaying", true).apply()
