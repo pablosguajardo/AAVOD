@@ -24,6 +24,19 @@ class PrevNextTest {
     }
 
     @Test
+    fun `MS-01 on a video the side strip has previous, next when offered, and settings`() {
+        assertEquals(listOf("previous", "next", "settings"), mapStrip(onHome = false, onWatch = true, showNext = true))
+        assertEquals(listOf("previous", "settings"), mapStrip(onHome = false, onWatch = true, showNext = false))
+    }
+
+    @Test
+    fun `MS-02 only the sites listed in the media browser can be opened from a media id`() {
+        assertEquals("https://www.youtube.com/", mediaSiteUrl("https://www.youtube.com/"))
+        assertEquals(null, mediaSiteUrl("https://evil.example/"))
+        assertEquals(null, mediaSiteUrl(null))
+    }
+
+    @Test
     fun `IS-01 new sites use the container scroll and the existing ones keep the document scroll`() {
         assertTrue(isInnerScrollUrl("https://gradio.clothpath.com/"))
         assertTrue(isInnerScrollUrl("https://app.plex.tv/desktop"))

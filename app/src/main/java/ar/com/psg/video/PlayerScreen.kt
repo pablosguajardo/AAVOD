@@ -230,14 +230,31 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     private val session = mediaSession(ctx).apply {
         setCallback(object : MediaSession.Callback() {
             override fun onMediaButtonEvent(i: Intent): Boolean {
+                android.util.Log.d(MEDIA_TAG, "CAR onMediaButtonEvent ${mediaKeySummary(i)} webView=${webView != null} playing=$playing")
                 @Suppress("DEPRECATION")
                 val k = i.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return super.onMediaButtonEvent(i)
                 val down = k.action == android.view.KeyEvent.ACTION_DOWN
                 val long = k.flags and android.view.KeyEvent.FLAG_LONG_PRESS != 0
                 return wheel.key(down, k.keyCode, k.repeatCount, long) || super.onMediaButtonEvent(i)
             }
-            override fun onPlay() { if (!openHomeTile()) js(mediaJs("play", JS_PLAY)) }
-            override fun onPause() { if (!openHomeTile()) js(mediaJs("pause", JS_PAUSE)) }
+            override fun onPlay() {
+                android.util.Log.d(MEDIA_TAG, "CAR onPlay webView=${webView != null} url=${pageUrl.take(60)}")
+                if (!openHomeTile()) js(mediaJs("play", JS_PLAY))
+            }
+            override fun onPause() {
+                android.util.Log.d(MEDIA_TAG, "CAR onPause webView=${webView != null} url=${pageUrl.take(60)}")
+                if (!openHomeTile()) js(mediaJs("pause", JS_PAUSE))
+            }
+            // Sitio elegido en el navegador de medios de AA (ver MEDIA_SITES): se abre en la pantalla del auto.
+            override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
+                android.util.Log.d(MEDIA_TAG, "CAR onPlayFromMediaId id=$mediaId webView=${webView != null} url=${pageUrl.take(60)}")
+                mediaSiteUrl(mediaId)?.let(::open)
+            }
+            // Declarado como en yt-auto (PLAY_FROM_SEARCH): por voz solo se reanuda la reproduccion, no se busca contenido.
+            override fun onPlayFromSearch(query: String?, extras: Bundle?) {
+                android.util.Log.d(MEDIA_TAG, "CAR onPlayFromSearch query=$query")
+                if (!openHomeTile()) js(mediaJs("play", JS_PLAY))
+            }
             override fun onSkipToNext() { android.util.Log.d("AAVODwheel", "onSkipToNext"); stepNext() }
             override fun onSkipToPrevious() { android.util.Log.d("AAVODwheel", "onSkipToPrevious"); stepPrevious() }
             override fun onSeekTo(pos: Long) { js(jsSeekTo(pos / 1000.0)) }
@@ -252,6 +269,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
 
     init {
         carLink = this
+        android.util.Log.d(MEDIA_TAG, "PlayerScreen init pid=${android.os.Process.myPid()} sessionActive=${session.isActive}")
         ctx.getCarService(AppManager::class.java).setSurfaceCallback(this)
         restoreFs = pendingUrl == null && flag(ctx, "resumeOnReconnect") && prefs(ctx).getBoolean("wasFullscreen", false)
         pageUrl = startUrl(pageUrl, pendingUrl, flag(ctx, "resumeOnReconnect"), prefs(ctx).getString("lastUrl", null))
@@ -261,6 +279,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         listenSpeed()
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
+                android.util.Log.d(MEDIA_TAG, "PlayerScreen onDestroy playing=$playing sessionActive=${session.isActive}")
                 stopSpeed()
                 teardown()
                 if (carLink === this@PlayerScreen) carLink = null
@@ -364,6 +383,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
             hintShown = true
             hint?.show()
         }
+        android.util.Log.d(MEDIA_TAG, "setPlaying $playing -> $p onWatch=$onWatch url=${pageUrl.take(60)} sessionActive=${session.isActive}")
         playing = p
         published = SystemClock.elapsedRealtime()
         session.setPlaybackState(playbackState(p, positionMs, rate))
@@ -491,6 +511,8 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     private var stripWatch = false
 
     private fun mapAction(key: String): Action = when (key) {
+        "previous" -> Action.Builder().setIcon(icon(R.drawable.ic_skip_previous)).setOnClickListener { stepPrevious() }.build()
+        "next" -> Action.Builder().setIcon(icon(R.drawable.ic_skip_next)).setOnClickListener { stepNext() }.build()
         else -> Action.Builder()
             .setIcon(icon(R.drawable.ic_settings))
             .setOnClickListener {
@@ -543,7 +565,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
         toggleShown = playing || onWatch || onRadio()
         stripWatch = onWatch
         val actionKeys = listOfNotNull("back", "home", "toggle".takeIf { toggleShown })
-        val mapKeys = mapStrip(pageUrl.startsWith(HOME_URL))
+        val mapKeys = mapStrip(pageUrl.startsWith(HOME_URL), onWatch, hasNext || !isYoutubeUrl(pageUrl))
         return NavigationTemplate.Builder()
             .setActionStrip(ActionStrip.Builder().apply { for (key in actionKeys) add(stripAction(key)) }.build())
             .apply {
@@ -705,6 +727,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     }
 
     override fun onSurfaceDestroyed(container: SurfaceContainer) {
+        android.util.Log.d(MEDIA_TAG, "onSurfaceDestroyed playing=$playing background=${flag(carContext, "background")}")
         display?.surface = null
         stopEnd()
         if (!flag(carContext, "background")) js(JS_PAUSE)

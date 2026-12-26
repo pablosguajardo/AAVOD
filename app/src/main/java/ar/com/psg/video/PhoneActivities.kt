@@ -124,7 +124,7 @@ class SettingsActivity : Activity() {
                 setOnPreferenceClickListener {
                     if (developerMode(ctx)) return@setOnPreferenceClickListener true
                     val now = android.os.SystemClock.uptimeMillis()
-                    devTaps = if (now - devLastTap > 2000) 1 else devTaps + 1
+                    devTaps = if (now - devLastTap > 500) 1 else devTaps + 1
                     devLastTap = now
                     if (devTaps >= DEV_TAPS) {
                         devTaps = 0

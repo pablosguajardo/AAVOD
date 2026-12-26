@@ -1,6 +1,9 @@
 package ar.com.psg.video
 
-internal fun mapStrip(onHome: Boolean) = listOfNotNull("settings".takeIf { onHome })
+// Tira lateral del auto (junto al mapa). Sobre un video: anterior, siguiente (si el sitio lo admite) y ajustes, como yt-auto;
+// en la home solo ajustes; en el resto, vacia. El host admite hasta cuatro.
+internal fun mapStrip(onHome: Boolean, onWatch: Boolean = false, showNext: Boolean = false) =
+    if (onWatch) listOfNotNull("previous", "next".takeIf { showNext }, "settings") else listOfNotNull("settings".takeIf { onHome })
 
 @Suppress("UNUSED_PARAMETER")
 internal fun stripsPinned(onWatch: Boolean, playing: Boolean, carApi: Int) = carApi >= 4

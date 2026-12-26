@@ -33,7 +33,18 @@ internal var sharedSession: MediaSession? = null
 
 internal var pageUrl = ""
 
+internal const val MEDIA_TAG = "AAVODmedia"
+
+// Diagnostico (sin cambio de comportamiento): resume una tecla de medios recibida por la sesion.
+internal fun mediaKeySummary(i: Intent): String {
+    @Suppress("DEPRECATION")
+    val k = i.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return "sin KeyEvent"
+    return "${android.view.KeyEvent.keyCodeToString(k.keyCode)} act=${k.action} rep=${k.repeatCount} flags=${k.flags} src=${k.source} dev=${k.deviceId}"
+}
+
 internal fun onCarConnection(type: Int, resume: Boolean = false) {
+    // runCatching: en los tests JVM android.util.Log no esta disponible.
+    runCatching { android.util.Log.d(MEDIA_TAG, "onCarConnection type=$type resume=$resume carLink=${carLink != null} pending=${pendingUrl != null} sessionActive=${sharedSession?.isActive}") }
     if (type != CarConnection.CONNECTION_TYPE_NOT_CONNECTED || resume) return
     pageUrl = ""
     resumeAt = null
@@ -61,7 +72,22 @@ internal fun webViewBounds(w: Int, h: Int, area: List<Int>?): List<Int> {
     return if (bounds[0] < bounds[2] && bounds[1] < bounds[3]) bounds else full
 }
 
-internal val idleCallback = object : MediaSession.Callback() {}
+// Sin pantalla del auto: no hace nada (igual que antes), pero deja rastro de que la tecla llego a nuestra sesion.
+internal val idleCallback = object : MediaSession.Callback() {
+    override fun onMediaButtonEvent(i: Intent): Boolean {
+        android.util.Log.d(MEDIA_TAG, "IDLE onMediaButtonEvent ${mediaKeySummary(i)} carLink=${carLink != null}")
+        return super.onMediaButtonEvent(i)
+    }
+
+    override fun onPlay() { android.util.Log.d(MEDIA_TAG, "IDLE onPlay") }
+    override fun onPause() { android.util.Log.d(MEDIA_TAG, "IDLE onPause") }
+    override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
+        android.util.Log.d(MEDIA_TAG, "IDLE onPlayFromMediaId id=$mediaId")
+        mediaSiteUrl(mediaId)?.let(::waitForCar)
+    }
+    override fun onSkipToNext() { android.util.Log.d(MEDIA_TAG, "IDLE onSkipToNext") }
+    override fun onSkipToPrevious() { android.util.Log.d(MEDIA_TAG, "IDLE onSkipToPrevious") }
+}
 
 internal fun waitForCar(url: String) {
     pendingUrl = url
@@ -83,6 +109,7 @@ internal fun mediaSession(ctx: Context) = sharedSession
         it.setPlaybackState(playbackState(false))
         it.isActive = true
         sharedSession = it
+        android.util.Log.d(MEDIA_TAG, "MediaSession creada pid=${android.os.Process.myPid()} token=${it.sessionToken}")
     }
 
 internal const val REWIND = "rewind"
@@ -93,7 +120,7 @@ internal fun playbackState(playing: Boolean, positionMs: Long = PlaybackState.PL
         .setActions(
             PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                 PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or
-                PlaybackState.ACTION_PLAY_FROM_MEDIA_ID
+                PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH
         )
         .addCustomAction(PlaybackState.CustomAction.Builder(REWIND, appContext.getString(R.string.rewind_10), R.drawable.ic_rewind).build())
         .addCustomAction(PlaybackState.CustomAction.Builder(FORWARD, appContext.getString(R.string.forward_10), R.drawable.ic_forward).build())
