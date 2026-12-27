@@ -87,6 +87,10 @@
     <string name="flag_resume_on_reconnect">Video beim Wiederverbinden fortsetzen</string>
     <string name="flag_nav_controls">Navigationssteuerung auf dem Bildschirm anzeigen</string>
     <string name="summary_nav_controls">Zeigt die Tasten Zurück und Weiter neben der Karte, während ein Video läuft</string>
+    <string name="notif_open_title">Video on Demand öffnen</string>
+    <string name="notif_open_text">Tippen, um die App auf dem Autobildschirm zu öffnen</string>
+    <string name="notif_setting_title">Hinweise prüfen</string>
+    <string name="notif_setting_summary">Prüft, ob Benachrichtigungen aktiv sind, und bittet sonst um Aktivierung. Erforderlich für den Hinweis „App öffnen“ auf dem Autobildschirm</string>
     <string name="flag_play_pause">Wiedergabe/Pause-Taste anzeigen</string>
     <string name="summary_play_pause">Zeigt die Wiedergabe/Pause-Taste in der oberen Leiste des Autos</string>
     <string name="flag_settings_everywhere">Einstellungen-Taste außerhalb der Startseite anzeigen</string>

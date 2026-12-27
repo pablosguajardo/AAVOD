@@ -24,6 +24,16 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         setTitle(R.string.settings)
         actionBar?.setDisplayHomeAsUpEnabled(true)
+        // Con edge-to-edge forzado (targetSdk alto) la lista se dibuja bajo la barra de estado y la barra de accion: las primeras filas
+        // quedaban tapadas. Se compensa a mano, como en LoginActivity (barras del sistema + altura de la barra de accion).
+        val bar = obtainStyledAttributes(intArrayOf(android.R.attr.actionBarSize)).run { getDimensionPixelSize(0, 0).also { recycle() } }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(findViewById<android.view.View>(android.R.id.content)) { v, insets ->
+            val bars = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout(),
+            )
+            v.setPadding(bars.left, bars.top + bar, bars.right, bars.bottom)
+            androidx.core.view.WindowInsetsCompat.CONSUMED
+        }
         if (savedInstanceState == null) {
             fragmentManager.beginTransaction().replace(android.R.id.content, Prefs()).commit()
         }
@@ -38,7 +48,6 @@ class SettingsActivity : Activity() {
         private var devTaps = 0
         private var devLastTap = 0L
         private var devToast: android.widget.Toast? = null
-
         // Un solo aviso: cada toque cancela el anterior, asi no se encolan y el contador sale al instante.
         private fun devToast(ctx: android.content.Context, text: String) {
             devToast?.cancel()
@@ -51,6 +60,32 @@ class SettingsActivity : Activity() {
             val ctx = activity
             val screen = preferenceManager.createPreferenceScreen(ctx)
             preferenceScreen = screen
+            // Fila "Verificar alertas", siempre visible. Con las alertas activas no hace nada; si no, pide el permiso. Android deja de
+            // mostrar el dialogo tras dos rechazos: en ese caso (o si estan bloqueadas en el sistema) abre los ajustes de la app.
+            android.preference.Preference(ctx).apply {
+                key = "notifications"
+                order = -1
+                setTitle(R.string.notif_setting_title)
+                setSummary(R.string.notif_setting_summary)
+                setOnPreferenceClickListener {
+                    if (notificationsOn(ctx)) return@setOnPreferenceClickListener true
+                    val perm = android.Manifest.permission.POST_NOTIFICATIONS
+                    val missing = android.os.Build.VERSION.SDK_INT >= 33 &&
+                        ctx.checkSelfPermission(perm) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    val asked = prefs(ctx).getBoolean("notifAsked", false)
+                    if (missing && (!asked || shouldShowRequestPermissionRationale(perm))) {
+                        prefs(ctx).edit().putBoolean("notifAsked", true).apply()
+                        requestPermissions(arrayOf(perm), 3)
+                    } else {
+                        ctx.startActivity(
+                            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName),
+                        )
+                    }
+                    true
+                }
+                screen.addPreference(this)
+            }
             fun category(title: Int) = android.preference.PreferenceCategory(ctx).also {
                 it.setTitle(title)
                 screen.addPreference(it)

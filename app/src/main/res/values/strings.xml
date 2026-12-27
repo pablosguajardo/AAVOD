@@ -87,6 +87,10 @@
     <string name="flag_resume_on_reconnect">Resume video on reconnect</string>
     <string name="flag_nav_controls">Show navigation controls on screen</string>
     <string name="summary_nav_controls">Shows the previous and next buttons beside the map while watching a video</string>
+    <string name="notif_open_title">Open Video on Demand</string>
+    <string name="notif_open_text">Tap to open the app on the car screen</string>
+    <string name="notif_setting_title">Check alerts</string>
+    <string name="notif_setting_summary">Checks that alerts are on and asks to enable them if not. Needed for the \"open the app\" alert on the car screen</string>
     <string name="flag_play_pause">Show play/pause button</string>
     <string name="summary_play_pause">Shows the play/pause button in the car\'s top bar</string>
     <string name="flag_settings_everywhere">Show settings button outside the home</string>

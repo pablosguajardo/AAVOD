@@ -280,6 +280,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     init {
         carLink = this
         stopRadio(ctx) // si la radio sonaba sin pantalla, radio.html retoma ahora con la pantalla del auto
+        cancelOpenCar(ctx) // la pantalla ya esta abierta: el aviso de "abrir la app" sobra
         android.util.Log.d(MEDIA_TAG, "PlayerScreen init pid=${android.os.Process.myPid()} sessionActive=${session.isActive}")
         ctx.getCarService(AppManager::class.java).setSurfaceCallback(this)
         restoreFs = pendingUrl == null && flag(ctx, "resumeOnReconnect") && prefs(ctx).getBoolean("wasFullscreen", false)

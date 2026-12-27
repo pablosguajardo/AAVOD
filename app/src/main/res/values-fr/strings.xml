@@ -87,6 +87,10 @@
     <string name="flag_resume_on_reconnect">Reprendre la vidéo à la reconnexion</string>
     <string name="flag_nav_controls">Afficher les commandes de navigation à l\'écran</string>
     <string name="summary_nav_controls">Affiche les boutons précédent et suivant à côté de la carte pendant une vidéo</string>
+    <string name="notif_open_title">Ouvrir Video on Demand</string>
+    <string name="notif_open_text">Touchez pour ouvrir l\'appli sur l\'écran de la voiture</string>
+    <string name="notif_setting_title">Vérifier les alertes</string>
+    <string name="notif_setting_summary">Vérifie que les alertes sont activées et propose de les activer sinon. Nécessaires pour l\'alerte « ouvrir l\'appli » sur l\'écran de la voiture</string>
     <string name="flag_play_pause">Afficher le bouton lecture/pause</string>
     <string name="summary_play_pause">Affiche le bouton lecture/pause dans la barre supérieure de la voiture</string>
     <string name="flag_settings_everywhere">Afficher le bouton des réglages hors de l\'accueil</string>

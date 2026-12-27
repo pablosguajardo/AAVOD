@@ -87,6 +87,10 @@
     <string name="flag_resume_on_reconnect">Lanjutkan video saat terhubung lagi</string>
     <string name="flag_nav_controls">Tampilkan kontrol navigasi di layar</string>
     <string name="summary_nav_controls">Menampilkan tombol sebelumnya dan berikutnya di samping peta saat menonton video</string>
+    <string name="notif_open_title">Buka Video on Demand</string>
+    <string name="notif_open_text">Ketuk untuk membuka aplikasi di layar mobil</string>
+    <string name="notif_setting_title">Periksa peringatan</string>
+    <string name="notif_setting_summary">Memeriksa apakah peringatan aktif dan meminta untuk mengaktifkannya jika belum. Diperlukan untuk peringatan \"buka aplikasi\" di layar mobil</string>
     <string name="flag_play_pause">Tampilkan tombol putar/jeda</string>
     <string name="summary_play_pause">Menampilkan tombol putar/jeda di bilah atas mobil</string>
     <string name="flag_settings_everywhere">Tampilkan tombol pengaturan di luar beranda</string>

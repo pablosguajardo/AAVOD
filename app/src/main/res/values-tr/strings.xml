@@ -87,6 +87,10 @@
     <string name="flag_resume_on_reconnect">Yeniden bağlanınca videoya devam et</string>
     <string name="flag_nav_controls">Ekranda gezinme denetimlerini göster</string>
     <string name="summary_nav_controls">Video izlerken harita yanında önceki ve sonraki düğmelerini gösterir</string>
+    <string name="notif_open_title">Video on Demand\'i aç</string>
+    <string name="notif_open_text">Uygulamayı araç ekranında açmak için dokun</string>
+    <string name="notif_setting_title">Uyarıları kontrol et</string>
+    <string name="notif_setting_summary">Uyarıların açık olduğunu kontrol eder, değilse açmanı ister. Araç ekranındaki \"uygulamayı aç\" uyarısı için gereklidir</string>
     <string name="flag_play_pause">Oynat/duraklat düğmesini göster</string>
     <string name="summary_play_pause">Oynat/duraklat düğmesini aracın üst çubuğunda gösterir</string>
     <string name="flag_settings_everywhere">Ayarlar düğmesini ana sayfa dışında da göster</string>

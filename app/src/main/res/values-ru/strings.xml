@@ -87,6 +87,10 @@
     <string name="flag_resume_on_reconnect">Продолжать видео при переподключении</string>
     <string name="flag_nav_controls">Показывать элементы навигации на экране</string>
     <string name="summary_nav_controls">Показывает кнопки «Назад» и «Далее» рядом с картой во время просмотра видео</string>
+    <string name="notif_open_title">Открыть Video on Demand</string>
+    <string name="notif_open_text">Коснитесь, чтобы открыть приложение на экране автомобиля</string>
+    <string name="notif_setting_title">Проверить оповещения</string>
+    <string name="notif_setting_summary">Проверяет, включены ли оповещения, и предлагает включить их, если нет. Нужны для оповещения «открыть приложение» на экране автомобиля</string>
     <string name="flag_play_pause">Показывать кнопку воспроизведения/паузы</string>
     <string name="summary_play_pause">Показывает кнопку воспроизведения/паузы на верхней панели в автомобиле</string>
     <string name="flag_settings_everywhere">Показывать кнопку настроек не только на главной</string>

@@ -323,7 +323,8 @@ class LoginActivity : Activity() {
         val install = installWarningNow()
         installBanner?.visibility = if (install) View.VISIBLE else View.GONE
         banner?.visibility = if (!install && bannerShown(signedIn, bannerClosed(p))) View.VISIBLE else View.GONE
-        if (install && android.os.Build.VERSION.SDK_INT >= 33 && !p.getBoolean("notifAsked", false) &&
+        // Se pide una sola vez al abrir la app (las alertas para abrir la app en el auto la necesitan); luego se puede activar desde Ajustes.
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !p.getBoolean("notifAsked", false) &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
             p.edit().putBoolean("notifAsked", true).apply()

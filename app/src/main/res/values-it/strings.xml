@@ -87,6 +87,10 @@
     <string name="flag_resume_on_reconnect">Riprendi video alla riconnessione</string>
     <string name="flag_nav_controls">Mostra i controlli di navigazione sullo schermo</string>
     <string name="summary_nav_controls">Mostra i pulsanti precedente e successivo accanto alla mappa durante un video</string>
+    <string name="notif_open_title">Apri Video on Demand</string>
+    <string name="notif_open_text">Tocca per aprire l\'app sullo schermo dell\'auto</string>
+    <string name="notif_setting_title">Verifica gli avvisi</string>
+    <string name="notif_setting_summary">Controlla che gli avvisi siano attivi e chiede di attivarli se non lo sono. Necessari per l\'avviso \"apri l\'app\" sullo schermo dell\'auto</string>
     <string name="flag_play_pause">Mostra il pulsante riproduci/pausa</string>
     <string name="summary_play_pause">Mostra il pulsante riproduci/pausa nella barra superiore dell\'auto</string>
     <string name="flag_settings_everywhere">Mostra il pulsante impostazioni fuori dalla home</string>

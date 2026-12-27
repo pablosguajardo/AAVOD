@@ -104,6 +104,7 @@ internal fun resumableUrl(saved: String?) = saved?.takeIf { it.startsWith("https
 // telefono, asi que deja pendiente la ultima pagina (arranca sola al abrir la app) y avisa en la tarjeta nativa que hay que abrirla.
 private fun idleStart() {
     if (startRadioFromKey(appContext)) return
+    notifyOpenCar(appContext) // EXPERIMENTO (ver CarOpen.kt): aviso en el auto que abre la app al tocarlo
     // Con "resumeOnReconnect" activo la pantalla ya retoma sola la ultima pagina (y la pantalla completa): un pendiente lo estorbaria.
     if (!flag(appContext, "resumeOnReconnect")) resumableUrl(prefs(appContext).getString("lastUrl", null))?.let { pendingUrl = it }
     sharedSession?.setPlaybackState(waitingForCar())

@@ -87,6 +87,10 @@
     <string name="flag_resume_on_reconnect">Wznów wideo po ponownym połączeniu</string>
     <string name="flag_nav_controls">Pokazuj sterowanie nawigacją na ekranie</string>
     <string name="summary_nav_controls">Pokazuje przyciski poprzedni i następny obok mapy podczas oglądania wideo</string>
+    <string name="notif_open_title">Otwórz Video on Demand</string>
+    <string name="notif_open_text">Dotknij, aby otworzyć aplikację na ekranie samochodu</string>
+    <string name="notif_setting_title">Sprawdź alerty</string>
+    <string name="notif_setting_summary">Sprawdza, czy alerty są włączone, a jeśli nie, prosi o ich włączenie. Potrzebne do alertu „otwórz aplikację” na ekranie samochodu</string>
     <string name="flag_play_pause">Pokazuj przycisk odtwarzania/pauzy</string>
     <string name="summary_play_pause">Pokazuje przycisk odtwarzania/pauzy na górnym pasku w samochodzie</string>
     <string name="flag_settings_everywhere">Pokazuj przycisk ustawień poza ekranem głównym</string>

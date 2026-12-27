@@ -87,6 +87,10 @@
     <string name="flag_resume_on_reconnect">متابعة الفيديو عند إعادة الاتصال</string>
     <string name="flag_nav_controls">إظهار أدوات التنقل على الشاشة</string>
     <string name="summary_nav_controls">يعرض زرّي السابق والتالي بجانب الخريطة أثناء مشاهدة فيديو</string>
+    <string name="notif_open_title">فتح Video on Demand</string>
+    <string name="notif_open_text">اضغط لفتح التطبيق على شاشة السيارة</string>
+    <string name="notif_setting_title">التحقق من التنبيهات</string>
+    <string name="notif_setting_summary">يتحقق من أن التنبيهات مفعّلة ويطلب تفعيلها إن لم تكن كذلك. مطلوبة لتنبيه \"فتح التطبيق\" على شاشة السيارة</string>
     <string name="flag_play_pause">إظهار زر التشغيل/الإيقاف المؤقت</string>
     <string name="summary_play_pause">يعرض زر التشغيل/الإيقاف المؤقت في الشريط العلوي للسيارة</string>
     <string name="flag_settings_everywhere">إظهار زر الإعدادات خارج الشاشة الرئيسية</string>
