@@ -42,8 +42,14 @@ class MediaService : MediaBrowserService() {
         android.util.Log.d(MEDIA_TAG, "MediaService onCreate pid=${android.os.Process.myPid()}")
     }
 
+    override fun onBind(intent: android.content.Intent?): android.os.IBinder? {
+        android.util.Log.d(MEDIA_TAG, "MediaService onBind action=${intent?.action} carLink=${carLink != null}")
+        return super.onBind(intent)
+    }
+
     override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot {
-        android.util.Log.d(MEDIA_TAG, "MediaService onGetRoot client=$clientPackageName uid=$clientUid sessionActive=${sharedSession?.isActive} carLink=${carLink != null}")
+        val hints = rootHints?.keySet()?.joinToString { "$it=${rootHints.get(it)}" } ?: "null"
+        android.util.Log.d(MEDIA_TAG, "MediaService onGetRoot client=$clientPackageName uid=$clientUid hints=[$hints] sessionActive=${sharedSession?.isActive} carLink=${carLink != null}")
         if (notifyInstall(clientPackageName, installWarningNow())) notifyWrongInstall()
         return BrowserRoot(MEDIA_ROOT_ID, null)
     }

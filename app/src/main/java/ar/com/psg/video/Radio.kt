@@ -59,12 +59,116 @@ internal fun startRadioFromKey(ctx: Context): Boolean {
 internal fun startRadioIfWasPlaying(ctx: Context) {
     android.util.Log.d(RADIO_TAG, "startRadioIfWasPlaying carLink=${carLink != null} toResume=${radioToResume(ctx)?.second}")
     if (carLink != null || radioToResume(ctx) == null) return
+    val station = radioToResume(ctx) ?: return
     runCatching { ctx.startForegroundService(Intent(ctx, RadioService::class.java)) }
-        .onFailure { android.util.Log.d(RADIO_TAG, "no se pudo iniciar el servicio: $it") }
+        .onFailure {
+            // Al conectar el auto no hay ventana ni evento de media: Android 12+ rechaza el servicio en primer plano.
+            // Se reproduce dentro del proceso (que Android Auto mantiene enlazado mientras el auto esta conectado).
+            android.util.Log.d(RADIO_TAG, "no se pudo iniciar el servicio: $it; reproduccion directa")
+            RadioFallback.start(ctx.applicationContext, station.first, station.second, station.third)
+        }
 }
 
 internal fun stopRadio(ctx: Context) {
+    RadioFallback.stop(ctx.applicationContext)
     ctx.stopService(Intent(ctx, RadioService::class.java))
+}
+
+// Reproduccion sin servicio: solo cuando el sistema no deja iniciar RadioService (ver startRadioIfWasPlaying).
+private object RadioFallback {
+    private var player: MediaPlayer? = null
+    private var focus: AudioFocusRequest? = null
+    private var waiting: android.net.ConnectivityManager.NetworkCallback? = null
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun clearWait(ctx: Context) {
+        val cb = waiting ?: return
+        waiting = null
+        runCatching { ctx.getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(cb) }
+    }
+
+    // Al conectar el auto el proceso puede no tener red todavia: se espera a que aparezca (maximo 2 minutos) y recien ahi se arranca.
+    private fun waitForNetwork(ctx: Context, url: String, name: String, info: String) {
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                handler.post {
+                    if (waiting !== this) return@post
+                    android.util.Log.d(RADIO_TAG, "red disponible: se inicia la reproduccion directa")
+                    clearWait(ctx)
+                    begin(ctx, url, name, info)
+                }
+            }
+        }
+        waiting = cb
+        android.util.Log.d(RADIO_TAG, "sin red: se espera a que aparezca")
+        runCatching { cm.registerDefaultNetworkCallback(cb) }.onFailure {
+            android.util.Log.d(RADIO_TAG, "no se pudo esperar la red ($it)")
+            waiting = null
+        }
+        handler.postDelayed({
+            if (waiting === cb) {
+                android.util.Log.d(RADIO_TAG, "sin red tras 2 minutos: se abandona la espera")
+                clearWait(ctx)
+            }
+        }, 120_000)
+    }
+
+    fun start(ctx: Context, url: String, name: String, info: String) {
+        stop(ctx)
+        // Diagnostico: la conexion del MediaPlayer fallo en segundo plano sin mensaje; se registra el estado de la red al iniciar.
+        runCatching {
+            val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+            val net = cm.activeNetwork
+            val caps = cm.getNetworkCapabilities(net)
+            android.util.Log.d(
+                RADIO_TAG,
+                "red al iniciar: activa=${net != null} internet=${caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)} " +
+                    "validada=${caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)} " +
+                    "ahorroDatos=${cm.restrictBackgroundStatus}",
+            )
+        }.onFailure { android.util.Log.d(RADIO_TAG, "red al iniciar: no se pudo leer ($it)") }
+        if (ctx.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork == null) {
+            waitForNetwork(ctx, url, name, info)
+            return
+        }
+        begin(ctx, url, name, info)
+    }
+
+    private fun begin(ctx: Context, url: String, name: String, info: String) {
+        val am = ctx.getSystemService(AudioManager::class.java)
+        val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+        focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs)
+            .setOnAudioFocusChangeListener { if (it == AudioManager.AUDIOFOCUS_LOSS) stop(ctx) }.build()
+        am.requestAudioFocus(focus!!)
+        player = MediaPlayer().apply {
+            setAudioAttributes(attrs)
+            setOnPreparedListener {
+                android.util.Log.d(RADIO_TAG, "reproduccion directa lista")
+                it.start()
+            }
+            setOnErrorListener { _, what, extra ->
+                android.util.Log.d(RADIO_TAG, "reproduccion directa error $what/$extra")
+                stop(ctx)
+                true
+            }
+            runCatching { setDataSource(url); prepareAsync() }
+                .onFailure { android.util.Log.d(RADIO_TAG, "reproduccion directa fuente: $it"); stop(ctx) }
+        }
+        sharedSession?.setMetadata(
+            MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, name).putString(MediaMetadata.METADATA_KEY_ARTIST, info).build(),
+        )
+        sharedSession?.setPlaybackState(playbackState(true))
+    }
+
+    fun stop(ctx: Context) {
+        clearWait(ctx)
+        val p = player ?: return
+        player = null
+        runCatching { p.release() }
+        focus?.let { ctx.getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
+        focus = null
+    }
 }
 
 class RadioService : Service() {

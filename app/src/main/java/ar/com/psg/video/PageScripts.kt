@@ -59,7 +59,7 @@ internal const val PAGE_JS =
         "if(rb)setTimeout(()=>console.log('AAVOD rb after muted='+v.muted+' vol='+v.volume),1500)}" +
         "if(/(^|\\.)tiktok\\.com\$/.test(location.hostname)){const c=[...document.querySelectorAll('[class*=captcha i],[id*=captcha i]')]" +
         ".find(e=>e.getBoundingClientRect().width>100&&e.getBoundingClientRect().height>60);yta.captcha(!!c)}" +
-        "if(on!==pl){pl=on;yta.playing(on)}" +
+        "if(on!==pl&&!location.pathname.endsWith('/assets/radio.html')){pl=on;yta.playing(on)}" +
         "if(yt){const p=document.getElementById('movie_player');" +
         "const vid=p&&p.getVideoData&&p.getVideoData().video_id;if(vid&&vid!==qid){qid=vid;$QUALITY_JS}" +
         "if(p&&p.classList.contains('ad-showing')){" +

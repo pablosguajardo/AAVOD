@@ -297,7 +297,7 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
                 stopSpeed()
                 teardown()
                 session.setCallback(idleCallback)
-                session.setPlaybackState(playbackState(false))
+                session.setPlaybackState(playbackState(radioToResume(carContext) != null))
             }
         })
     }
@@ -394,6 +394,12 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
     }
 
     private fun setPlaying(p: Boolean) {
+        // EXPERIMENTO: la pausa que provoca el apagado del auto (sin superficie) no se publica en la sesion de medios. Hipotesis: Android Auto
+        // reanuda con "play" la app que figuraba sonando al desconectar (Spotify lo recibe, nosotros no).
+        if (!p && playing && onRadio() && display?.surface == null) {
+            android.util.Log.d(MEDIA_TAG, "setPlaying false ignorado: pausa del apagado en la radio, la sesion sigue en reproduccion")
+            return
+        }
         val visible = display?.surface != null && cover?.shown != true && screenManager.top === this
         if (p) stopEnd()
         if (p && restoreFs && display?.surface != null) {
@@ -662,7 +668,11 @@ class PlayerScreen(ctx: CarContext) : Screen(ctx), SurfaceCallback {
 
                     // radio.html: ultima emisora y si suena, para reanudarla sin pantalla (ver Radio.kt)
                     @JavascriptInterface
-                    fun radio(url: String, name: String, info: String, playing: Boolean) = saveRadio(carContext, url, name, info, playing)
+                    fun radio(url: String, name: String, info: String, playing: Boolean) = carContext.mainExecutor.execute {
+                        // Sin superficie (el auto se apago) la pausa no es del usuario: la genera el propio apagado antes de onDestroy.
+                        if (playing || this@PlayerScreen.display?.surface != null) saveRadio(carContext, url, name, info, playing)
+                        else android.util.Log.d(RADIO_TAG, "pausa sin pantalla ignorada (no se guarda como pausa del usuario)")
+                    }
                 }, "yta")
                 addJavascriptInterface(IptvBridge(carContext), "iptv")
                 webViewClient = object : OfflineRetry(carContext, offline) {
