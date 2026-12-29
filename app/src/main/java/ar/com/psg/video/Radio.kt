@@ -28,6 +28,12 @@ internal fun saveRadio(ctx: Context, url: String, name: String, info: String, pl
     if (!url.startsWith("https://")) return
     prefs(ctx).edit().putString("radioUrl", url).putString("radioName", name).putString("radioInfo", info)
         .putBoolean("radioPlaying", playing).apply()
+    // La tarjeta nativa de Android Auto necesita titulo y subtitulo en la sesion (gearhead: "Invalid metadata, no title and subtitle").
+    if (playing) {
+        sharedSession?.setMetadata(
+            MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, name).putString(MediaMetadata.METADATA_KEY_ARTIST, info).build(),
+        )
+    }
 }
 
 // Ultima emisora guardada (url, nombre, info), sonara o no, o null.

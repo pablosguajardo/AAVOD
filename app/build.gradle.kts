@@ -34,7 +34,8 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    implementation("androidx.car.app:app:1.4.0")
+    implementation("androidx.car.app:app:1.7.0")
+    implementation("androidx.media:media:1.7.0")
     implementation("androidx.webkit:webkit:1.12.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
