@@ -76,6 +76,12 @@
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.MEDIA" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.car.app.media.action.SHOW_MEDIA_PLAYBACK" />
+                <action android:name="androidx.car.app.media.MEDIA_SHOW_PLAYBACK_VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="androidx.car.app.category.MEDIA" />
+            </intent-filter>
         </service>
 
         <service
